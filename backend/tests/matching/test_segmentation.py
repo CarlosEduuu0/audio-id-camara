@@ -54,16 +54,33 @@ def test_tolerance_does_not_chain_neighbouring_deltas():
     assert run((1, np.arange(200), np.arange(200) * 3), cfg=cfg) == []
 
 
-def test_gap_splits_one_alignment_into_two_segments():
-    first = np.arange(0, 100, 5)
-    second = np.arange(400, 500, 5)
-    assert run((1, 500, np.concatenate((first, second)))) == [Segment(1, 500, 0, 95, 20), Segment(1, 500, 400, 495, 20)]
+def with_unmatched_audio(query, matches, frames):
+    offsets = np.concatenate((query.offsets, np.asarray(frames, dtype=np.uint32)))
+    return Fingerprints(np.zeros(len(offsets), dtype=np.uint32), offsets), matches
+
+
+def test_audible_unmatched_gap_splits_one_alignment_into_two_segments():
+    hits = np.concatenate((np.arange(0, 100, 5), np.arange(400, 500, 5)))
+    query, matches = with_unmatched_audio(*build((1, 500, hits)), np.arange(100, 400, 3))
+    assert segment_matches(query, matches, CFG, HOP_S) == [Segment(1, 500, 0, 95, 20), Segment(1, 500, 400, 495, 20)]
+
+
+def test_silent_gap_keeps_one_segment():
+    hits = np.concatenate((np.arange(0, 100, 5), np.arange(400, 500, 5)))
+    assert run((1, 500, hits)) == [Segment(1, 500, 0, 495, 40)]
+
+
+def test_short_audible_gap_keeps_one_segment():
+    hits = np.concatenate((np.arange(0, 100, 5), np.arange(400, 500, 5)))
+    query, matches = with_unmatched_audio(*build((1, 500, hits)), np.arange(100, 180, 3))
+    assert segment_matches(query, matches, CFG, HOP_S) == [Segment(1, 500, 0, 495, 40)]
 
 
 def test_short_run_below_min_votes_is_dropped():
     strong = np.arange(0, 100, 5)
     stray = np.array([900, 905])
-    assert run((1, 500, np.concatenate((strong, stray)))) == [Segment(1, 500, 0, 95, 20)]
+    query, matches = with_unmatched_audio(*build((1, 500, np.concatenate((strong, stray)))), np.arange(100, 900, 3))
+    assert segment_matches(query, matches, CFG, HOP_S) == [Segment(1, 500, 0, 95, 20)]
 
 
 def test_weak_secondary_alignment_is_ignored():

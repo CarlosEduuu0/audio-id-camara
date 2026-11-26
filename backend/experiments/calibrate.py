@@ -7,7 +7,7 @@ from audio_id.matching.segmentation import MatchingConfig, segment_matches
 
 from common import base_parser, base_session_ids, fingerprint_query, load_index, load_queries, load_store, write_csv
 
-TOLERANCES = [2, 8, 20]
+TOLERANCES = [2, 8, 20, 80]
 MIN_VOTES = [5, 10, 15, 20, 30, 50, 80]
 MAX_GAPS_S = [0.5, 1.0, 2.0, 3.0]
 MIN_COVERAGES = [0.7, 0.8, 0.85, 0.9]

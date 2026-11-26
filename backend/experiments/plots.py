@@ -14,6 +14,7 @@ from common import RESULTS_DIR, write_csv
 
 KIND_LABELS = ["Contido", "Editado", "Não encontrado"]
 SHAPES = {"n": lambda v: v, "nlogn": lambda v: v * np.log2(v), "n2": lambda v: v**2, "logn": np.log2}
+FFT_FIT_MIN_N = 256
 MODEL_LABELS = {"n": "a·n + b", "nlogn": "a·n·log₂n + b", "n2": "a·n² + b", "logn": "a·log₂n + b"}
 FITS: list[dict] = []
 
@@ -109,11 +110,12 @@ def plot_fft() -> None:
         x, y = column(subset, "n"), column(subset, "mean_s")
         measured[key] = dict(zip(x.tolist(), y.tolist()))
         line = axis.errorbar(x, y, yerr=column(subset, "std_s"), fmt="o", capsize=2, label=label)
-        result = fit_model(x, y, model)
-        fitted = result.a * SHAPES[model](x) + result.b
+        large = x >= FFT_FIT_MIN_N
+        result = fit_model(x[large], y[large], model)
+        fitted = result.a * SHAPES[model](x[large]) + result.b
         positive = fitted > 0
-        axis.plot(x[positive], fitted[positive], "--", color=line[0].get_color(), linewidth=1,
-                  label=f"{MODEL_LABELS[model]} (R²={result.r2:.4f})")
+        axis.plot(x[large][positive], fitted[positive], "--", color=line[0].get_color(), linewidth=1,
+                  label=f"{MODEL_LABELS[model]}, n ≥ {FFT_FIT_MIN_N} (R²={result.r2:.4f})")
         FITS.append({"figure": "fig_fft.png", "series": key, "model": model, "a": result.a, "b": result.b, "r2": result.r2})
     crossing = next(
         (n for n in sorted(measured["naive_dft"]) if measured["fft_radix2"][n] < measured["naive_dft"][n]), None

@@ -1,0 +1,7 @@
+minutes,audio_s,frames,hashes,mean_s,std_s,environment
+1,60.0,3747,13091,0.062221,0.003015,"Windows-10-10.0.26200-SP0 | Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.11.6"
+2,120.0,7497,25270,0.123153,0.004494,"Windows-10-10.0.26200-SP0 | Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.11.6"
+4,240.0,14997,49983,0.256643,0.014715,"Windows-10-10.0.26200-SP0 | Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.11.6"
+8,480.0,29997,105811,0.547571,0.036750,"Windows-10-10.0.26200-SP0 | Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.11.6"
+16,960.0,59997,209314,1.403514,0.338568,"Windows-10-10.0.26200-SP0 | Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.11.6"
+32,1919.96,119994,418956,2.324153,0.220017,"Windows-10-10.0.26200-SP0 | Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.11.6"

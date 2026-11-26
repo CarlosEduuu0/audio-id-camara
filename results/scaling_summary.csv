@@ -1,0 +1,6 @@
+sessions,hashes,index_bytes,mean_candidates,mean_matches,negative_queries,false_positive_rate,build_s_mean,build_s_std,mean_lookup_ms_mean,mean_lookup_ms_std,mean_vote_ms_mean,mean_vote_ms_std,mean_query_ms_mean,mean_query_ms_std,environment
+1,5963566,76412884,15878.5,11603.0,20,0.0,0.708225,0.018418,0.65639,0.02306,0.41719,0.01306,1.07358,0.035037,"Windows-10-10.0.26200-SP0 | Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.11.6"
+2,16324892,196803360,35937.9,31237.4,20,0.0,2.059353,0.021762,1.615695,0.130831,1.207158,0.088784,2.822853,0.215858,"Windows-10-10.0.26200-SP0 | Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.11.6"
+4,22873219,295841062,50003.7,44044.8,20,0.0,3.073393,0.08368,2.23786,0.112028,1.874669,0.104919,4.112529,0.213692,"Windows-10-10.0.26200-SP0 | Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.11.6"
+6,28290924,350018112,61808.3,54406.2,20,0.0,3.792905,0.068513,2.621959,0.086539,2.2145,0.11066,4.836459,0.189463,"Windows-10-10.0.26200-SP0 | Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.11.6"
+8,35582274,490040476,75495.2,68285.4,20,0.0,5.622363,0.168364,4.041936,0.230445,4.028346,0.245625,8.070281,0.459782,"Windows-10-10.0.26200-SP0 | Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | Python 3.11.6"

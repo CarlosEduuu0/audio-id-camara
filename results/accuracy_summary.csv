@@ -1,0 +1,4 @@
+condition,queries,accuracy_contained,accuracy_edited,accuracy_not_found,macro_accuracy,false_positive_rate,cut_precision_tau0.5,cut_recall_tau0.5,cut_precision_tau1.0,cut_recall_tau1.0,cut_precision_tau1.7,cut_recall_tau1.7,contained_provenance_checked,contained_provenance_max_error_s,contained_provenance_mean_error_s
+clean,56,1.0,1.0,1.0,1.0,0.0,0.9,0.9,1.0,1.0,1.0,1.0,21,1.16,0.188
+opus16k,56,1.0,1.0,0.9286,0.9762,0.0714,0.8065,0.8333,0.9355,0.9667,0.9355,0.9667,21,1.16,0.195
+all,112,1.0,1.0,0.9643,0.9881,0.0357,0.8525,0.8667,0.9672,0.9833,0.9672,0.9833,42,1.16,0.192

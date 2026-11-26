@@ -6,19 +6,19 @@ from dataclasses import dataclass
 class FingerprintConfig:
     sample_rate: int = 8000
     n_fft: int = 512
-    hop_length: int = 256
+    hop_length: int = 128
     window: str = "hamming"
     freq_min_hz: float = 100.0
     freq_max_hz: float = 4000.0
     peak_neighborhood_bins: int = 7
-    peak_neighborhood_frames: int = 7
+    peak_neighborhood_frames: int = 14
     min_peak_db: float = -20.0
     fan_out: int = 9
     target_dt_min: int = 1
-    target_dt_max: int = 63
+    target_dt_max: int = 127
     target_df_max: int = 63
     f_bits: int = 8
-    dt_bits: int = 6
+    dt_bits: int = 7
 
     @property
     def hop_s(self) -> float:

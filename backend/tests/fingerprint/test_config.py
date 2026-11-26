@@ -28,6 +28,6 @@ def test_hop_and_bin():
 
 
 def test_adr_values():
-    assert (cfg.sample_rate, cfg.n_fft, cfg.hop_length, cfg.window) == (8000, 512, 256, "hamming")
-    assert (cfg.peak_neighborhood_bins, cfg.peak_neighborhood_frames, cfg.min_peak_db) == (7, 7, -20.0)
-    assert (cfg.fan_out, cfg.f_bits, cfg.dt_bits) == (9, 8, 6)
+    assert (cfg.sample_rate, cfg.n_fft, cfg.hop_length, cfg.window) == (8000, 512, 128, "hamming")
+    assert (cfg.peak_neighborhood_bins, cfg.peak_neighborhood_frames, cfg.min_peak_db) == (7, 14, -20.0)
+    assert (cfg.fan_out, cfg.f_bits, cfg.dt_bits) == (9, 8, 7)

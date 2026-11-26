@@ -3,7 +3,7 @@ from itertools import product
 from audio_id.evaluation.metrics import cut_precision_recall, expected_kind, false_positive_rate, macro_accuracy
 from audio_id.fingerprint.config import DEFAULT_CONFIG
 from audio_id.matching.decision import decide
-from audio_id.matching.segmentation import MatchingConfig, segment_matches
+from audio_id.matching.segmentation import MatchingConfig, audible_bins, segment_matches
 
 from common import base_parser, base_session_ids, fingerprint_query, load_index, load_queries, load_store, write_csv
 
@@ -34,8 +34,11 @@ def main() -> None:
         for min_coverage in MIN_COVERAGES:
             cfg = MatchingConfig(tolerance, min_votes, max_gap_s, min_coverage, MIN_QUERY_S)
             verdicts = [
-                decide(segments, duration_s, cfg, DEFAULT_CONFIG.hop_s, store)
-                for segments, (_, _, _, duration_s) in zip(segmented, prepared)
+                decide(
+                    segments, duration_s, cfg, DEFAULT_CONFIG.hop_s, store,
+                    audible_bins(query.offsets, DEFAULT_CONFIG.hop_s),
+                )
+                for segments, (_, query, _, duration_s) in zip(segmented, prepared)
             ]
             expected = [expected_kind(spec) for spec, *_ in prepared]
             predicted = [verdict.kind for verdict in verdicts]

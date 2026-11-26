@@ -4,7 +4,7 @@ import numpy as np
 
 from audio_id.fingerprint.config import DEFAULT_CONFIG
 from audio_id.matching.decision import decide
-from audio_id.matching.segmentation import DEFAULT_MATCHING, segment_matches
+from audio_id.matching.segmentation import DEFAULT_MATCHING, audible_bins, segment_matches
 from audio_id.matching.voting import vote
 
 from common import (
@@ -30,6 +30,8 @@ def main() -> None:
         s for s in load_queries(args) if s.degradation is None and s.kind in ("contained", "not_found")
     ]
     queries = [(spec, *fingerprint_query(spec)) for spec in specs]
+    test_queries = [(spec, *fingerprint_query(spec)) for spec in load_queries(args, "test")]
+    code_to_id = {s.camara_code: s.id for s in store.list_sessions()}
     query_hashes = float(np.mean([len(q.hashes) for _, q, _ in queries]))
     load_index(args, ordered[: SESSION_COUNTS[0]])
     raw = []
@@ -42,14 +44,21 @@ def main() -> None:
             candidates = 0
             matched = 0
             lookup_s = 0.0
-            vote_s = 0.0
-            for _, query, _ in queries:
+            segment_s = 0.0
+            for _, query, duration_s in queries:
                 before = time.perf_counter()
                 matches = index.lookup(query.hashes)
                 middle = time.perf_counter()
-                vote(query, matches)
+                decide(
+                    segment_matches(query, matches, DEFAULT_MATCHING, DEFAULT_CONFIG.hop_s),
+                    duration_s,
+                    DEFAULT_MATCHING,
+                    DEFAULT_CONFIG.hop_s,
+                    store,
+                    audible_bins(query.offsets, DEFAULT_CONFIG.hop_s),
+                )
                 lookup_s += middle - before
-                vote_s += time.perf_counter() - middle
+                segment_s += time.perf_counter() - middle
                 candidates += index.last_candidates_examined
                 matched += len(matches.query_index)
             raw.append(
@@ -58,12 +67,12 @@ def main() -> None:
                     "repetition": repetition,
                     "hashes": index.size(),
                     "index_bytes": index.nbytes(),
-                    "build_s": round(build_s, 6),
+                    "load_and_build_s": round(build_s, 6),
                     "queries": len(queries),
                     "mean_query_hashes": round(query_hashes, 1),
                     "mean_lookup_ms": round(1000 * lookup_s / len(queries), 6),
-                    "mean_vote_ms": round(1000 * vote_s / len(queries), 6),
-                    "mean_query_ms": round(1000 * (lookup_s + vote_s) / len(queries), 6),
+                    "mean_decide_ms": round(1000 * segment_s / len(queries), 6),
+                    "mean_query_ms": round(1000 * (lookup_s + segment_s) / len(queries), 6),
                     "mean_candidates": round(candidates / len(queries), 1),
                     "mean_matches": round(matched / len(queries), 1),
                 }
@@ -74,18 +83,28 @@ def main() -> None:
     for count in SESSION_COUNTS:
         rows = [r for r in raw if r["sessions"] == count]
         index = load_index(args, ordered[:count])
-        negatives = [(q, d) for spec, q, d in queries if spec.kind == "not_found"]
-        false_positives = sum(
-            decide(
-                segment_matches(q, index.lookup(q.hashes), DEFAULT_MATCHING, DEFAULT_CONFIG.hop_s),
+        indexed = set(ordered[:count])
+        negatives = [
+            (q, d)
+            for spec, q, d in test_queries
+            if spec.kind == "not_found"
+            or (spec.kind == "contained" and code_to_id[spec.parts[0].session_code] not in indexed)
+        ]
+        false_positives = 0
+        spurious_votes = []
+        for q, d in negatives:
+            matches = index.lookup(q.hashes)
+            verdict = decide(
+                segment_matches(q, matches, DEFAULT_MATCHING, DEFAULT_CONFIG.hop_s),
                 d,
                 DEFAULT_MATCHING,
                 DEFAULT_CONFIG.hop_s,
                 store,
-            ).kind
-            != "not_found"
-            for q, d in negatives
-        )
+                audible_bins(q.offsets, DEFAULT_CONFIG.hop_s),
+            )
+            false_positives += verdict.kind != "not_found"
+            candidates = vote(q, matches, limit=1)
+            spurious_votes.append(candidates[0].votes if candidates else 0)
         entry = {
             "sessions": count,
             "hashes": rows[0]["hashes"],
@@ -93,9 +112,12 @@ def main() -> None:
             "mean_candidates": rows[0]["mean_candidates"],
             "mean_matches": rows[0]["mean_matches"],
             "negative_queries": len(negatives),
+            "false_positives": false_positives,
             "false_positive_rate": round(false_positives / len(negatives), 4),
+            "mean_spurious_votes": round(float(np.mean(spurious_votes)), 2),
+            "max_spurious_votes": int(max(spurious_votes)),
         }
-        for metric in ("build_s", "mean_lookup_ms", "mean_vote_ms", "mean_query_ms"):
+        for metric in ("load_and_build_s", "mean_lookup_ms", "mean_decide_ms", "mean_query_ms"):
             values = np.array([r[metric] for r in rows])
             entry[f"{metric}_mean"] = round(float(values.mean()), 6)
             entry[f"{metric}_std"] = round(float(values.std(ddof=1)), 6)

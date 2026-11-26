@@ -74,3 +74,19 @@ def test_silence_and_short_audio(setup):
     store, index = setup
     assert verify(np.zeros(5 * cfg.sample_rate, dtype=np.float32), index, store).reason == "no_alignment"
     assert verify(np.zeros(cfg.sample_rate, dtype=np.float32), index, store).reason == "insufficient_audio"
+
+
+@pytest.mark.parametrize("padding_s", [1.0, 4.0])
+def test_silence_padding_keeps_a_genuine_excerpt_contained(setup, source, padding_s):
+    store, index = setup
+    silence = np.zeros(int(padding_s * cfg.sample_rate), dtype=np.float32)
+    verdict = verify(np.concatenate((silence, cut(source, 700, 5), silence)), index, store)
+    assert verdict.kind == "contained"
+    assert verdict.cut_points_s == []
+
+
+def test_foreign_audio_appended_to_a_genuine_excerpt_is_edited(setup, source):
+    store, index = setup
+    verdict = verify(np.concatenate((cut(source, 700, 5), pink_noise(4, 77))), index, store)
+    assert verdict.kind == "edited"
+    assert abs(verdict.cut_points_s[0] - 5.0) <= 1.0

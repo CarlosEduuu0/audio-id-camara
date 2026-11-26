@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from audio_id.evaluation.metrics import KINDS, confusion_matrix, fit_model
+from audio_id.matching.segmentation import DEFAULT_MATCHING
 
 from common import RESULTS_DIR, write_csv
 
@@ -84,7 +85,10 @@ def scaling_figure(rows, key, std_key, ylabel, name, models) -> None:
 
 def plot_scaling() -> None:
     rows = read("scaling_summary.csv")
-    scaling_figure(rows, "build_s_mean", "build_s_std", "Tempo de construção (s)", "fig_build_time.png", ["n"])
+    scaling_figure(
+        rows, "load_and_build_s_mean", "load_and_build_s_std", "Tempo de carga e construção (s)", "fig_build_time.png",
+        ["n"],
+    )
     scaling_figure(
         rows, "mean_query_ms_mean", "mean_query_ms_std", "Tempo médio de consulta (ms)", "fig_query_time.png",
         ["n", "logn"],
@@ -93,11 +97,14 @@ def plot_scaling() -> None:
     scaling_figure(rows, "mean_candidates", None, "Candidatos examinados por consulta", "fig_candidates.png", ["n"])
     x = column(rows, "hashes") / 1e6
     figure, axis = plt.subplots(figsize=(6, 4))
-    axis.plot(x, column(rows, "false_positive_rate"), "o-")
+    axis.plot(x, column(rows, "max_spurious_votes"), "o-", label="máximo")
+    axis.plot(x, column(rows, "mean_spurious_votes"), "s--", label="média")
+    axis.axhline(DEFAULT_MATCHING.min_votes, color="gray", linestyle=":", label="votos mínimos")
     axis.set_xlabel("Hashes na base, N (milhões)")
-    axis.set_ylabel("Taxa de falso positivo")
-    axis.set_ylim(-0.02, 1.0)
-    save(figure, "fig_fpr_vs_n.png")
+    axis.set_ylabel("Votos por acaso (consultas fora da base)")
+    axis.set_ylim(bottom=0)
+    axis.legend(fontsize=8)
+    save(figure, "fig_spurious_votes.png")
 
 
 def plot_fft() -> None:

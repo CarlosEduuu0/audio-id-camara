@@ -94,3 +94,19 @@ def test_same_delta_in_different_sessions_stays_separate():
     second = (2, 500, np.arange(300, 500, 4))
     segments = run(first, second)
     assert [(s.session_id, s.votes) for s in segments] == [(1, 50), (2, 50)]
+
+
+def test_duplicate_reference_hits_count_once():
+    frames = np.linspace(0, 100, 17).astype(int)
+    query, matches = build((1, 500, frames))
+    doubled = Matches(
+        np.concatenate((matches.query_index, matches.query_index)),
+        np.concatenate((matches.session_id, matches.session_id)),
+        np.concatenate((matches.ref_offset, matches.ref_offset + 1)),
+    )
+    cfg = MatchingConfig(delta_tolerance_frames=8, min_votes=30, max_gap_s=2.0, min_coverage=0.8, min_query_s=2.0)
+    assert segment_matches(query, doubled, cfg, HOP_S) == []
+
+
+def test_segment_shorter_than_half_second_is_dropped():
+    assert run((1, 500, np.repeat([336, 337], 20))) == []

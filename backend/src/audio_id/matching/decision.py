@@ -2,11 +2,14 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Literal
 
-from audio_id.matching.segmentation import MatchingConfig, Segment
+import numpy as np
+
+from audio_id.matching.segmentation import ACTIVITY_BIN_S, MatchingConfig, Segment
 from audio_id.metadata.store import MetadataStore
 
 SOURCE_NOTICE = "Fonte: Câmara dos Deputados"
 EDGE_TOLERANCE_S = 1.0
+AUDIBLE_EDGE_TOLERANCE_S = 0.5
 DURATION_TOLERANCE_S = 1.0
 
 VerdictKind = Literal["contained", "edited", "not_found"]
@@ -63,7 +66,16 @@ def _report(segment: Segment, hop_s: float, store: MetadataStore) -> SegmentRepo
     )
 
 
-def _coverage(reports: list[SegmentReport], duration_s: float) -> float:
+def _coverage(reports: list[SegmentReport], duration_s: float, active_bins: np.ndarray | None) -> float:
+    if active_bins is not None:
+        if len(active_bins) == 0:
+            return 0.0
+        inside = np.zeros(len(active_bins), dtype=bool)
+        for report in reports:
+            first = int(report.query_start_s / ACTIVITY_BIN_S)
+            last = int(report.query_end_s / ACTIVITY_BIN_S)
+            inside |= (active_bins >= first) & (active_bins <= last)
+        return float(inside.mean())
     covered = 0.0
     reached = 0.0
     for report in sorted(reports, key=lambda r: r.query_start_s):
@@ -74,7 +86,17 @@ def _coverage(reports: list[SegmentReport], duration_s: float) -> float:
     return min(covered / duration_s, 1.0) if duration_s > 0 else 0.0
 
 
-def _cut_points(reports: list[SegmentReport], duration_s: float, kind: VerdictKind) -> list[float]:
+def _unmatched_edges_s(report: SegmentReport, duration_s: float, active_bins: np.ndarray | None) -> tuple[float, float]:
+    if active_bins is None:
+        return report.query_start_s, duration_s - report.query_end_s
+    before = np.sum(active_bins < int(report.query_start_s / ACTIVITY_BIN_S))
+    after = np.sum(active_bins > int(report.query_end_s / ACTIVITY_BIN_S))
+    return float(before * ACTIVITY_BIN_S), float(after * ACTIVITY_BIN_S)
+
+
+def _cut_points(
+    reports: list[SegmentReport], duration_s: float, kind: VerdictKind, active_bins: np.ndarray | None
+) -> list[float]:
     if kind != "edited":
         return []
     if len(reports) > 1:
@@ -83,29 +105,36 @@ def _cut_points(reports: list[SegmentReport], duration_s: float, kind: VerdictKi
             for current, following in zip(reports, reports[1:])
         ]
     only = reports[0]
+    before, after = _unmatched_edges_s(only, duration_s, active_bins)
+    tolerance = EDGE_TOLERANCE_S if active_bins is None else AUDIBLE_EDGE_TOLERANCE_S
     edges = []
-    if only.query_start_s > EDGE_TOLERANCE_S:
+    if before > tolerance:
         edges.append(only.query_start_s)
-    if only.query_end_s < duration_s - EDGE_TOLERANCE_S:
+    if after > tolerance:
         edges.append(only.query_end_s)
     return edges
 
 
 def decide(
-    segments: list[Segment], query_duration_s: float, cfg: MatchingConfig, hop_s: float, store: MetadataStore
+    segments: list[Segment],
+    query_duration_s: float,
+    cfg: MatchingConfig,
+    hop_s: float,
+    store: MetadataStore,
+    active_bins: np.ndarray | None = None,
 ) -> Verdict:
     if query_duration_s < cfg.min_query_s:
         return Verdict(kind="not_found", reason="insufficient_audio", query_duration_s=query_duration_s)
     if not segments:
         return Verdict(kind="not_found", reason="no_alignment", query_duration_s=query_duration_s)
     reports = [_report(s, hop_s, store) for s in sorted(segments, key=lambda s: s.q_start_frame)]
-    coverage = _coverage(reports, query_duration_s)
+    coverage = _coverage(reports, query_duration_s, active_bins)
     kind: VerdictKind = "contained" if len(reports) == 1 and coverage >= cfg.min_coverage else "edited"
     return Verdict(
         kind=kind,
         reason=None,
         segments=reports,
-        cut_points_s=_cut_points(reports, query_duration_s, kind),
+        cut_points_s=_cut_points(reports, query_duration_s, kind, active_bins),
         coverage=coverage,
         query_duration_s=query_duration_s,
     )

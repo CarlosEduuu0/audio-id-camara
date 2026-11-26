@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 
+import numpy as np
 import pytest
 
 from audio_id.matching.decision import SOURCE_NOTICE, decide
@@ -119,3 +120,13 @@ def test_verdict_always_cites_source(setup):
     store, session_id = setup
     for segments in ([], [segment(session_id, 100.0, 0.0, 10.0)]):
         assert run(store, segments).source_notice == SOURCE_NOTICE == "Fonte: Câmara dos Deputados"
+
+
+def test_quiet_unmatched_edge_is_reported_as_cut(setup):
+    store, session_id = setup
+    active = np.array([0, 5, 12, 20, 25, 30, 35, *range(40, 100)])
+    verdict = decide([segment(session_id, 100.0, 4.0, 9.9)], 10.0, CFG, HOP_S, store, active)
+    assert verdict.kind == "contained" or verdict.cut_points_s == pytest.approx([4.0], abs=0.02)
+    mostly_quiet = decide([segment(session_id, 100.0, 4.0, 6.0)], 10.0, CFG, HOP_S, store, active)
+    assert mostly_quiet.kind == "edited"
+    assert mostly_quiet.cut_points_s[0] == pytest.approx(4.0, abs=0.02)

@@ -35,3 +35,11 @@ def test_parser_knows_ingestion_commands():
     assert download.shortest_first is True
     assert download.audio_dir == "data/audio"
     assert download.max_block_minutes == 60
+
+
+def test_index_command_arguments():
+    args = build_parser().parse_args(["index", "--split", "base", "--max-sessions", "8"])
+    assert args.max_sessions == 8
+    assert args.keep_audio is False
+    assert args.fp_dir == "data/fingerprints"
+    assert args.audio_dir == "data/audio"

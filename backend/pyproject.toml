@@ -32,5 +32,6 @@ testpaths = ["tests"]
 markers = [
     "network: hits the live Camara website",
     "pg: requires a Postgres database",
+    "data: requires the downloaded sessions and the live Camara website",
 ]
-addopts = "-m 'not network and not pg'"
+addopts = "-m 'not network and not pg and not data'"

@@ -6,3 +6,16 @@
 audios_camara/
 .venv/
 
+
+# Contexto local do projeto
+CLAUDE.md
+context/
+data/
+*.mp3
+node_modules/
+.env
+frontend/dist/
+.superpowers/
+*.egg-info/
+__pycache__/
+.pytest_cache/

@@ -1,0 +1,61 @@
+flowchart LR
+    subgraph Camara["Câmara dos Deputados"]
+        ARQ["Arquivo Sonoro<br/>default.asp / Resultado.asp / copiaaudio.asp"]
+    end
+
+    subgraph Ingestion["audio_id.ingestion"]
+        SCR["scraper"]
+        TP["transcript_parser"]
+        ING["pipeline<br/>ingest_session"]
+    end
+
+    subgraph Core["audio_id.fingerprint"]
+        DEC["decode"]
+        SPEC["spectrogram"]
+        PK["peaks"]
+        HS["hashing"]
+    end
+
+    subgraph Index["audio_id.index"]
+        IFACE["FingerprintIndex"]
+        MEM["MemoryIndex"]
+        PG["PostgresIndex"]
+    end
+
+    subgraph Matching["audio_id.matching"]
+        VOTE["voting"]
+        SEG["segmentation"]
+        DECI["decision"]
+    end
+
+    META[("audio_id.metadata<br/>SQLite / Postgres")]
+
+    subgraph Exp["experiments"]
+        QG["query_generator"]
+        RUN["run_accuracy / run_scaling / run_fft"]
+        RES[("results/")]
+    end
+
+    subgraph App["demo"]
+        API["audio_id.api (FastAPI)"]
+        UI["frontend (React + TS)"]
+    end
+
+    ARQ --> SCR --> ING
+    SCR --> TP --> META
+    ING --> DEC --> SPEC --> PK --> HS --> IFACE
+    ING --> META
+    IFACE --- MEM
+    IFACE --- PG
+
+    UI -->|"POST /api/query (só o áudio)"| API
+    API --> DEC
+    HS --> VOTE
+    IFACE --> VOTE --> SEG --> DECI
+    META --> DECI
+    DECI --> API -->|"veredito + procedência"| UI
+
+    ARQ --> QG --> RUN
+    RUN --> DEC
+    RUN --> IFACE
+    RUN --> RES

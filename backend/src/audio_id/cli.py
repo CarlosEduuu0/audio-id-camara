@@ -1,0 +1,86 @@
+import argparse
+import logging
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+from audio_id.ingestion.catalog import assign_splits, catalog_sessions, download_sessions
+from audio_id.ingestion.scraper import REQUEST_DELAY_S, CamaraClient, requests_http_get
+from audio_id.metadata.sqlite_store import SqliteMetadataStore
+
+DEFAULT_DB = "data/metadata.sqlite"
+DEFAULT_AUDIO_DIR = "data/audio"
+DEFAULT_BLOCK_MINUTES = 60
+
+
+def _client() -> CamaraClient:
+    return CamaraClient(requests_http_get(), delay_s=REQUEST_DELAY_S)
+
+
+def _run_catalog(args: argparse.Namespace) -> int:
+    store = SqliteMetadataStore(Path(args.db))
+    result = catalog_sessions(_client(), store, date.fromisoformat(args.start), date.fromisoformat(args.end))
+    store.close()
+    print(f"cataloged {len(result.session_ids)} sessions, failed {result.failed_codes}")
+    return 1 if result.failed_codes else 0
+
+
+def _run_assign_splits(args: argparse.Namespace) -> int:
+    store = SqliteMetadataStore(Path(args.db))
+    assign_splits(store, n_base=args.base, n_holdout=args.holdout)
+    print(f"base={len(store.list_sessions('base'))} holdout={len(store.list_sessions('holdout'))}")
+    store.close()
+    return 0
+
+
+def _run_download(args: argparse.Namespace) -> int:
+    store = SqliteMetadataStore(Path(args.db))
+    sessions = store.list_sessions(args.split)
+    if args.shortest_first:
+        sessions = sorted(sessions, key=lambda s: s.duration_s)
+    if args.max_sessions:
+        sessions = sessions[: args.max_sessions]
+    failed = download_sessions(
+        _client(), store, sessions, Path(args.audio_dir), timedelta(minutes=args.max_block_minutes)
+    )
+    store.close()
+    print(f"downloaded {len(sessions) - len(failed)} sessions, failed {failed}")
+    return 1 if failed else 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="audio-id")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    catalog = subparsers.add_parser("catalog", help="catalog deliberative plenary sessions in a date range")
+    catalog.add_argument("--start", required=True)
+    catalog.add_argument("--end", required=True)
+    catalog.add_argument("--db", default=DEFAULT_DB)
+    catalog.set_defaults(handler=_run_catalog)
+
+    splits = subparsers.add_parser("assign-splits", help="mark the most recent sessions as base and holdout")
+    splits.add_argument("--base", type=int, required=True)
+    splits.add_argument("--holdout", type=int, required=True)
+    splits.add_argument("--db", default=DEFAULT_DB)
+    splits.set_defaults(handler=_run_assign_splits)
+
+    download = subparsers.add_parser("download", help="download session audio in blocks")
+    download.add_argument("--split", choices=["base", "holdout"], required=True)
+    download.add_argument("--max-sessions", type=int, default=0)
+    download.add_argument("--shortest-first", action="store_true")
+    download.add_argument("--audio-dir", default=DEFAULT_AUDIO_DIR)
+    download.add_argument("--max-block-minutes", type=int, default=DEFAULT_BLOCK_MINUTES)
+    download.add_argument("--db", default=DEFAULT_DB)
+    download.set_defaults(handler=_run_download)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    args = build_parser().parse_args(argv)
+    return args.handler(args) or 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

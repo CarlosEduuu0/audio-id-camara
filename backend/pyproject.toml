@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audio-id"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "scipy",
+    "imageio-ffmpeg",
+    "requests",
+    "beautifulsoup4",
+    "fastapi",
+    "uvicorn[standard]",
+    "python-multipart",
+    "psycopg[binary]",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "matplotlib", "httpx"]
+
+[project.scripts]
+audio-id = "audio_id.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "network: hits the live Camara website",
+    "pg: requires a Postgres database",
+]
+addopts = "-m 'not network and not pg'"

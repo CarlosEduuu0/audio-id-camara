@@ -4,13 +4,16 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+from audio_id.fingerprint.config import DEFAULT_CONFIG
 from audio_id.ingestion.catalog import assign_splits, catalog_sessions, download_sessions
+from audio_id.ingestion.pipeline import ingest_session
 from audio_id.ingestion.scraper import REQUEST_DELAY_S, CamaraClient, requests_http_get
 from audio_id.metadata.sqlite_store import SqliteMetadataStore
 
 DEFAULT_DB = "data/metadata.sqlite"
 DEFAULT_AUDIO_DIR = "data/audio"
 DEFAULT_BLOCK_MINUTES = 60
+DEFAULT_FP_DIR = "data/fingerprints"
 
 
 def _client() -> CamaraClient:
@@ -48,6 +51,33 @@ def _run_download(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _run_index(args: argparse.Namespace) -> int:
+    store = SqliteMetadataStore(Path(args.db))
+    sessions = sorted(store.list_sessions(args.split), key=lambda s: s.duration_s)
+    if args.max_sessions:
+        sessions = sessions[: args.max_sessions]
+    client = _client()
+    failed: list[int] = []
+    for session in sessions:
+        try:
+            count = ingest_session(
+                store,
+                session.id,
+                Path(args.audio_dir),
+                Path(args.fp_dir),
+                DEFAULT_CONFIG,
+                client=client,
+                keep_audio=args.keep_audio,
+            )
+            print(f"session {session.camara_code}: {count} hashes")
+        except Exception:
+            logging.getLogger(__name__).exception("failed to index session %s", session.camara_code)
+            failed.append(session.camara_code)
+    store.close()
+    print(f"indexed {len(sessions) - len(failed)} sessions, failed {failed}")
+    return 1 if failed else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="audio-id")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -72,6 +102,15 @@ def build_parser() -> argparse.ArgumentParser:
     download.add_argument("--max-block-minutes", type=int, default=DEFAULT_BLOCK_MINUTES)
     download.add_argument("--db", default=DEFAULT_DB)
     download.set_defaults(handler=_run_download)
+
+    index = subparsers.add_parser("index", help="fingerprint session audio and discard it")
+    index.add_argument("--split", choices=["base", "holdout"], required=True)
+    index.add_argument("--max-sessions", type=int, default=0)
+    index.add_argument("--keep-audio", action="store_true")
+    index.add_argument("--audio-dir", default=DEFAULT_AUDIO_DIR)
+    index.add_argument("--fp-dir", default=DEFAULT_FP_DIR)
+    index.add_argument("--db", default=DEFAULT_DB)
+    index.set_defaults(handler=_run_index)
 
     return parser
 

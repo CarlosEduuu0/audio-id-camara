@@ -1,2 +1,0 @@
-[console_scripts]
-audio-id = audio_id.cli:main

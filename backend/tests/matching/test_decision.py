@@ -70,9 +70,7 @@ def test_full_coverage_contained(setup):
     assert report.speaker == "Bia"
     assert report.session_code == 575679
     assert report.source_start == START + timedelta(seconds=700)
-    assert report.source_end == START + timedelta(seconds=709.9, milliseconds=0) or abs(
-        (report.source_end - report.source_start).total_seconds() - 9.9
-    ) < 0.02
+    assert (report.source_end - report.source_start).total_seconds() == pytest.approx(9.9, abs=0.02)
     assert report.query_start_s == 0.0
     assert report.query_end_s == pytest.approx(9.9, abs=0.02)
     assert report.transcript_url == "https://example.invalid/roteiro"

@@ -94,13 +94,19 @@ def _end_of(recording: Recording) -> datetime:
     return recording.started_at + timedelta(seconds=recording.requested_duration_s)
 
 
-def _valid_prefix(recordings: list[Recording], start: datetime) -> list[Recording]:
+def _is_available(recording: Recording, keep_processed: bool) -> bool:
+    if recording.audio_path:
+        return Path(recording.audio_path).exists()
+    return keep_processed and recording.decoded_duration_s is not None
+
+
+def _valid_prefix(recordings: list[Recording], start: datetime, keep_processed: bool) -> list[Recording]:
     prefix: list[Recording] = []
     expected_start = start
     for recording in sorted(recordings, key=lambda r: r.block_number):
         if recording.block_number != len(prefix) + 1 or recording.started_at != expected_start:
             break
-        if not recording.audio_path or not Path(recording.audio_path).exists():
+        if not _is_available(recording, keep_processed):
             break
         prefix.append(recording)
         expected_start = _end_of(recording)
@@ -113,12 +119,13 @@ def download_session_audio(
     session_id: int,
     audio_dir: Path,
     max_span: timedelta = MAX_BLOCK_SPAN,
+    keep_processed: bool = True,
 ) -> list[Recording]:
     session = store.get_session(session_id)
     times = sorted(session.started_at + timedelta(seconds=item.offset_s) for item in store.list_transcript(session_id))
     if len(times) < 2:
         return []
-    recordings = _valid_prefix(store.list_recordings(session_id), times[0])
+    recordings = _valid_prefix(store.list_recordings(session_id), times[0], keep_processed)
     covered_until = _end_of(recordings[-1]) if recordings else times[0]
     if covered_until >= times[-1]:
         return recordings

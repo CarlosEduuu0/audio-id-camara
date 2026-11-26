@@ -8,8 +8,9 @@ import numpy as np
 import pytest
 
 from audio_id.fingerprint.config import DEFAULT_CONFIG as cfg
+from audio_id.ingestion.catalog import download_session_audio
 from audio_id.ingestion.pipeline import ingest_session
-from audio_id.metadata.models import Recording, Session
+from audio_id.metadata.models import Recording, Session, TranscriptItem
 from audio_id.metadata.sqlite_store import SqliteMetadataStore
 
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
@@ -121,3 +122,48 @@ def test_warns_when_decoded_duration_differs(prepared, caplog):
     with caplog.at_level(logging.WARNING):
         ingest_session(store, session_id, audio_dir, fp_dir, cfg)
     assert "differs from requested" in caplog.text
+
+
+class RedownloadClient:
+    def __init__(self, source: Path):
+        self.source = source
+        self.requested = 0
+
+    def request_audio_url(self, code, start, end, description):
+        self.requested += 1
+        return "https://example.invalid/block.mp3"
+
+    def download(self, url, dest):
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(self.source.read_bytes())
+
+
+def add_transcript(store, session_id):
+    store.replace_transcript(
+        session_id,
+        [
+            TranscriptItem(item_number=n, offset_s=offset, speaker="A", qualification=None, annotation=None, phase=None)
+            for n, offset in ((1, 0.0), (2, 40.0))
+        ],
+    )
+
+
+def test_download_after_index_keeps_processed_blocks(prepared, tmp_path):
+    store, session_id, audio_dir, fp_dir, _ = prepared
+    add_transcript(store, session_id)
+    ingest_session(store, session_id, audio_dir, fp_dir, cfg)
+    before = store.list_recordings(session_id)
+    client = RedownloadClient(make_mp3(tmp_path / "source.mp3", 20, 3))
+    download_session_audio(client, store, session_id, audio_dir)
+    assert client.requested == 0
+    assert store.list_recordings(session_id) == before
+
+
+def test_ingest_redownloads_when_fingerprints_are_gone(prepared, tmp_path):
+    store, session_id, audio_dir, fp_dir, _ = prepared
+    add_transcript(store, session_id)
+    ingest_session(store, session_id, audio_dir, fp_dir, cfg)
+    (fp_dir / f"{session_id}.npz").unlink()
+    client = RedownloadClient(make_mp3(tmp_path / "source.mp3", 40, 3))
+    assert ingest_session(store, session_id, audio_dir, fp_dir, cfg, client=client) > 0
+    assert client.requested > 0

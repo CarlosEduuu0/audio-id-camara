@@ -56,3 +56,20 @@ def test_query_audio_silence():
     index.add(1, fingerprint_signal(noise(5, 1)))
     _, _, candidates = query_audio(np.zeros(cfg.sample_rate, dtype=np.float32), index)
     assert candidates == []
+
+
+def test_vote_returns_only_the_strongest_candidates():
+    query, matches = synthetic([(1, delta, 1) for delta in range(500)] + [(3, 7, 4)])
+    candidates = vote(query, matches, limit=10)
+    assert len(candidates) == 10
+    assert candidates[0] == Candidate(3, 7, 4)
+    assert len(vote(query, matches)) == 100
+
+
+def test_vote_handles_large_negative_and_positive_deltas():
+    offsets = np.array([3_000_000, 3_000_000, 0], dtype=np.uint32)
+    query = Fingerprints(np.zeros(3, dtype=np.uint32), offsets)
+    matches = Matches(
+        np.array([0, 1, 2]), np.array([65535, 65535, 1], dtype=np.uint32), np.array([0, 0, 3_000_000], dtype=np.uint32)
+    )
+    assert vote(query, matches) == [Candidate(65535, -3_000_000, 2), Candidate(1, 3_000_000, 1)]

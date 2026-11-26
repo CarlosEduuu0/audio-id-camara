@@ -43,7 +43,7 @@ def ingest_session(
         with np.load(target) as data:
             return len(data["hashes"])
     if client is not None:
-        download_session_audio(client, store, session_id, audio_dir, max_span)
+        download_session_audio(client, store, session_id, audio_dir, max_span, keep_processed=False)
     session = store.get_session(session_id)
     recordings = store.list_recordings(session_id)
     if not recordings:

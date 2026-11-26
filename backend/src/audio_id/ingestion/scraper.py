@@ -15,15 +15,26 @@ USER_AGENT = "audio-id-camara/0.1 (academic research)"
 MAX_BLOCK_SPAN = timedelta(hours=2, minutes=50)
 MP3_LINK = re.compile(r"""href=["']([^"']+\.mp3)["']""", re.IGNORECASE)
 
+DEFAULT_RETRIES = 3
+
 HttpGet = Callable[[str, dict[str, str] | None], bytes]
 
 
-def requests_http_get(timeout_s: float = 120) -> HttpGet:
+class TransientHttpError(Exception):
+    pass
+
+
+def requests_http_get(timeout_s: float = 300) -> HttpGet:
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
 
     def get(url: str, params: dict[str, str] | None) -> bytes:
-        response = session.get(url, params=params, timeout=timeout_s)
+        try:
+            response = session.get(url, params=params, timeout=timeout_s)
+        except (requests.Timeout, requests.ConnectionError) as error:
+            raise TransientHttpError(str(error)) from error
+        if response.status_code >= 500:
+            raise TransientHttpError(f"{response.status_code} for {response.url}")
         response.raise_for_status()
         return response.content
 
@@ -56,17 +67,31 @@ def plan_blocks(times: list[datetime], max_span: timedelta = MAX_BLOCK_SPAN) -> 
 
 
 class CamaraClient:
-    def __init__(self, http: HttpGet, delay_s: float, sleep: Callable[[float], None] = time.sleep):
+    def __init__(
+        self,
+        http: HttpGet,
+        delay_s: float,
+        sleep: Callable[[float], None] = time.sleep,
+        retries: int = DEFAULT_RETRIES,
+    ):
         self._http = http
         self._delay_s = delay_s
         self._sleep = sleep
+        self._retries = retries
         self._has_requested = False
 
     def _get(self, url: str, params: dict[str, str] | None = None) -> bytes:
         if self._has_requested:
             self._sleep(self._delay_s)
         self._has_requested = True
-        return self._http(url, params)
+        for attempt in range(self._retries + 1):
+            try:
+                return self._http(url, params)
+            except TransientHttpError:
+                if attempt == self._retries:
+                    raise
+                self._sleep(self._delay_s * (attempt + 1))
+        raise AssertionError("unreachable")
 
     def list_events(self, start: date, end: date) -> list[EventRow]:
         body = self._get(

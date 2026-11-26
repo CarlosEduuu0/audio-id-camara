@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Protocol
 
-from audio_id.ingestion.scraper import CamaraClient, plan_blocks
+from audio_id.ingestion.scraper import MAX_BLOCK_SPAN, CamaraClient, plan_blocks
 from audio_id.ingestion.transcript_parser import is_plenary_deliberative
 from audio_id.metadata.models import Recording
 from audio_id.metadata.store import MetadataStore
@@ -60,11 +60,20 @@ def assign_splits(store: MetadataStore, n_base: int, n_holdout: int) -> None:
         store.set_split(session.id, split)
 
 
-def download_session_audio(client: AudioClient, store: MetadataStore, session_id: int, audio_dir: Path) -> list[Recording]:
+def download_session_audio(
+    client: AudioClient,
+    store: MetadataStore,
+    session_id: int,
+    audio_dir: Path,
+    max_span: timedelta = MAX_BLOCK_SPAN,
+) -> list[Recording]:
+    existing = store.list_recordings(session_id)
+    if existing and all(r.audio_path and Path(r.audio_path).exists() for r in existing):
+        return existing
     session = store.get_session(session_id)
-    times = [session.started_at + timedelta(seconds=item.offset_s) for item in store.list_transcript(session_id)]
+    times =[session.started_at + timedelta(seconds=item.offset_s) for item in store.list_transcript(session_id)]
     recordings: list[Recording] = []
-    for number, (begin, end) in enumerate(plan_blocks(times), start=1):
+    for number, (begin, end) in enumerate(plan_blocks(times, max_span), start=1):
         dest = Path(audio_dir) / str(session.camara_code) / f"block_{number}.mp3"
         if not dest.exists():
             url = client.request_audio_url(session.camara_code, begin, end, session.event_type)

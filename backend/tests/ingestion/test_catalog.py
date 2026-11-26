@@ -109,3 +109,23 @@ def test_download_skips_existing_files(store, tmp_path):
     download_session_audio(second_client, store, session_id, tmp_path / "audio")
     assert second_client.requested == []
     assert len(store.list_recordings(session_id)) == len(first_client.requested)
+
+
+def test_download_respects_custom_block_span(store, tmp_path):
+    session_id = add_session(store, 11, datetime(2025, 6, 11, 14), 3)
+    client = FakeAudioClient()
+    download_session_audio(client, store, session_id, tmp_path / "audio", max_span=timedelta(hours=1))
+    assert all(end - start <= timedelta(hours=1) for _, start, end in client.requested)
+    assert len(client.requested) == 3
+
+
+def test_download_keeps_existing_layout_when_block_span_changes(store, tmp_path):
+    session_id = add_session(store, 12, datetime(2025, 6, 11, 14), 6)
+    download_session_audio(FakeAudioClient(), store, session_id, tmp_path / "audio")
+    before = store.list_recordings(session_id)
+    second = FakeAudioClient()
+    after = download_session_audio(second, store, session_id, tmp_path / "audio", max_span=timedelta(hours=1))
+    assert second.requested == []
+    assert [(r.block_number, r.started_at, r.requested_duration_s) for r in after] == [
+        (r.block_number, r.started_at, r.requested_duration_s) for r in before
+    ]

@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from audio_id.ingestion.scraper import (
+    TransientHttpError,
     REQUEST_DELAY_S,
     CamaraClient,
     plan_blocks,
@@ -128,3 +129,31 @@ def test_plan_blocks_splits_gap_longer_than_max_span():
     assert all(end - begin <= timedelta(hours=2, minutes=50) for begin, end in blocks)
     assert blocks[0][0] == start
     assert blocks[-1][1] == start + timedelta(hours=7)
+
+
+class FlakyHttp:
+    def __init__(self, failures: int):
+        self.failures = failures
+        self.calls = 0
+
+    def __call__(self, url: str, params: dict[str, str] | None) -> bytes:
+        self.calls += 1
+        if self.calls <= self.failures:
+            raise TransientHttpError("504 Gateway Timeout")
+        return b'<a href="mp3/ok.mp3">x</a>'
+
+
+def test_client_retries_transient_errors():
+    http = FlakyHttp(failures=2)
+    sleep = SleepRecorder()
+    client = CamaraClient(http, delay_s=2.0, sleep=sleep, retries=3)
+    url = client.request_audio_url(1, datetime(2025, 1, 1, 10), datetime(2025, 1, 1, 11), "x")
+    assert url.endswith("mp3/ok.mp3")
+    assert http.calls == 3
+    assert sleep.calls == [2.0, 4.0]
+
+
+def test_client_gives_up_after_retries():
+    client = CamaraClient(FlakyHttp(failures=5), delay_s=0, sleep=lambda s: None, retries=2)
+    with pytest.raises(TransientHttpError):
+        client.request_audio_url(1, datetime(2025, 1, 1, 10), datetime(2025, 1, 1, 11), "x")

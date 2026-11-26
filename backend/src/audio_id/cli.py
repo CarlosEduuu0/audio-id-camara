@@ -1,7 +1,7 @@
 import argparse
 import logging
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from audio_id.ingestion.catalog import assign_splits, catalog_sessions, download_session_audio
@@ -10,6 +10,7 @@ from audio_id.metadata.sqlite_store import SqliteMetadataStore
 
 DEFAULT_DB = "data/metadata.sqlite"
 DEFAULT_AUDIO_DIR = "data/audio"
+DEFAULT_BLOCK_MINUTES = 60
 
 
 def _client() -> CamaraClient:
@@ -40,7 +41,9 @@ def _run_download(args: argparse.Namespace) -> int:
         sessions = sessions[: args.max_sessions]
     client = _client()
     for session in sessions:
-        recordings = download_session_audio(client, store, session.id, Path(args.audio_dir))
+        recordings = download_session_audio(
+            client, store, session.id, Path(args.audio_dir), timedelta(minutes=args.max_block_minutes)
+        )
         print(f"session {session.camara_code}: {len(recordings)} blocks")
     return 0
 
@@ -66,6 +69,7 @@ def build_parser() -> argparse.ArgumentParser:
     download.add_argument("--max-sessions", type=int, default=0)
     download.add_argument("--shortest-first", action="store_true")
     download.add_argument("--audio-dir", default=DEFAULT_AUDIO_DIR)
+    download.add_argument("--max-block-minutes", type=int, default=DEFAULT_BLOCK_MINUTES)
     download.add_argument("--db", default=DEFAULT_DB)
     download.set_defaults(handler=_run_download)
 

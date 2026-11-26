@@ -34,3 +34,4 @@ def test_parser_knows_ingestion_commands():
     assert download.max_sessions == 3
     assert download.shortest_first is True
     assert download.audio_dir == "data/audio"
+    assert download.max_block_minutes == 60

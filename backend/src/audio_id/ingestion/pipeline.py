@@ -13,7 +13,8 @@ from audio_id.metadata.store import MetadataStore
 logger = logging.getLogger(__name__)
 
 DURATION_TOLERANCE_S = 1.0
-DEFAULT_BLOCK_SPAN = timedelta(minutes=60)
+DEFAULT_BLOCK_SPAN = timedelta(minutes=10)
+DEFAULT_BLOCK_OVERLAP = timedelta(seconds=30)
 
 
 def fingerprint_path(fp_dir: Path, session_id: int) -> Path:
@@ -37,13 +38,16 @@ def ingest_session(
     client: AudioClient | None = None,
     keep_audio: bool = False,
     max_span: timedelta = DEFAULT_BLOCK_SPAN,
+    overlap: timedelta = DEFAULT_BLOCK_OVERLAP,
 ) -> int:
     target = fingerprint_path(fp_dir, session_id)
     if target.exists():
         with np.load(target) as data:
             return len(data["hashes"])
     if client is not None:
-        download_session_audio(client, store, session_id, audio_dir, max_span, keep_processed=False)
+        download_session_audio(
+            client, store, session_id, audio_dir, max_span, keep_processed=False, overlap=overlap
+        )
     session = store.get_session(session_id)
     recordings = store.list_recordings(session_id)
     if not recordings:

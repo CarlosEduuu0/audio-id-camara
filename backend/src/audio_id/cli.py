@@ -4,7 +4,7 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-from audio_id.ingestion.catalog import assign_splits, catalog_sessions, download_session_audio
+from audio_id.ingestion.catalog import assign_splits, catalog_sessions, download_sessions
 from audio_id.ingestion.scraper import REQUEST_DELAY_S, CamaraClient, requests_http_get
 from audio_id.metadata.sqlite_store import SqliteMetadataStore
 
@@ -19,9 +19,10 @@ def _client() -> CamaraClient:
 
 def _run_catalog(args: argparse.Namespace) -> int:
     store = SqliteMetadataStore(Path(args.db))
-    ids = catalog_sessions(_client(), store, date.fromisoformat(args.start), date.fromisoformat(args.end))
-    print(f"cataloged {len(ids)} sessions")
-    return 0
+    result = catalog_sessions(_client(), store, date.fromisoformat(args.start), date.fromisoformat(args.end))
+    store.close()
+    print(f"cataloged {len(result.session_ids)} sessions, failed {result.failed_codes}")
+    return 1 if result.failed_codes else 0
 
 
 def _run_assign_splits(args: argparse.Namespace) -> int:
@@ -39,13 +40,12 @@ def _run_download(args: argparse.Namespace) -> int:
         sessions = sorted(sessions, key=lambda s: s.duration_s)
     if args.max_sessions:
         sessions = sessions[: args.max_sessions]
-    client = _client()
-    for session in sessions:
-        recordings = download_session_audio(
-            client, store, session.id, Path(args.audio_dir), timedelta(minutes=args.max_block_minutes)
-        )
-        print(f"session {session.camara_code}: {len(recordings)} blocks")
-    return 0
+    failed = download_sessions(
+        _client(), store, sessions, Path(args.audio_dir), timedelta(minutes=args.max_block_minutes)
+    )
+    store.close()
+    print(f"downloaded {len(sessions) - len(failed)} sessions, failed {failed}")
+    return 1 if failed else 0
 
 
 def build_parser() -> argparse.ArgumentParser:

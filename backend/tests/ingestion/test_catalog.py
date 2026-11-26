@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from audio_id.ingestion.catalog import assign_splits, catalog_sessions, download_session_audio
+from audio_id.ingestion.catalog import assign_splits, catalog_sessions, download_session_audio, download_sessions
 from audio_id.ingestion.scraper import CamaraClient
 from audio_id.metadata.models import Session, TranscriptItem
 from audio_id.metadata.sqlite_store import SqliteMetadataStore
@@ -65,7 +65,7 @@ def add_session(store, code: int, started_at: datetime, hours: int) -> int:
 
 def test_catalog_keeps_only_deliberative_plenary(store):
     client = CamaraClient(FixtureHttp(), delay_s=0, sleep=lambda s: None)
-    ids = catalog_sessions(client, store, date(2025, 6, 11), date(2025, 6, 11))
+    ids = catalog_sessions(client, store, date(2025, 6, 11), date(2025, 6, 11)).session_ids
     sessions = store.list_sessions()
     assert [s.camara_code for s in sessions] == [575679]
     assert ids == [sessions[0].id]
@@ -129,3 +129,78 @@ def test_download_keeps_existing_layout_when_block_span_changes(store, tmp_path)
     assert [(r.block_number, r.started_at, r.requested_duration_s) for r in after] == [
         (r.block_number, r.started_at, r.requested_duration_s) for r in before
     ]
+
+
+class FailingAudioClient(FakeAudioClient):
+    def __init__(self, fail_on_call: int):
+        super().__init__()
+        self.fail_on_call = fail_on_call
+
+    def request_audio_url(self, code, start, end, description):
+        if len(self.requested) + 1 == self.fail_on_call:
+            self.requested.append((code, start, end))
+            raise RuntimeError("server failed")
+        return super().request_audio_url(code, start, end, description)
+
+
+def assert_contiguous(recordings, start, end):
+    assert recordings[0].started_at == start
+    for current, following in zip(recordings, recordings[1:]):
+        assert current.started_at + timedelta(seconds=current.requested_duration_s) == following.started_at
+    last = recordings[-1]
+    assert last.started_at + timedelta(seconds=last.requested_duration_s) == end
+    assert all(Path(r.audio_path).exists() for r in recordings)
+
+
+def test_download_resumes_partial_session(store, tmp_path):
+    session_id = add_session(store, 13, datetime(2025, 6, 11, 14), 3)
+    with pytest.raises(RuntimeError):
+        download_session_audio(FailingAudioClient(fail_on_call=2), store, session_id, tmp_path / "audio", max_span=timedelta(hours=1))
+    resumed_client = FakeAudioClient()
+    recordings = download_session_audio(resumed_client, store, session_id, tmp_path / "audio", max_span=timedelta(hours=1))
+    assert len(recordings) == 3
+    assert [start for _, start, _ in resumed_client.requested] == [datetime(2025, 6, 11, 15), datetime(2025, 6, 11, 16)]
+    assert_contiguous(store.list_recordings(session_id), datetime(2025, 6, 11, 14), datetime(2025, 6, 11, 17))
+
+
+def test_download_replans_after_missing_file_with_new_span(store, tmp_path):
+    session_id = add_session(store, 14, datetime(2025, 6, 11, 14), 6)
+    first = download_session_audio(FakeAudioClient(), store, session_id, tmp_path / "audio")
+    Path(first[1].audio_path).unlink()
+    client = FakeAudioClient()
+    download_session_audio(client, store, session_id, tmp_path / "audio", max_span=timedelta(hours=1))
+    stored = store.list_recordings(session_id)
+    assert stored[0].requested_duration_s == first[0].requested_duration_s
+    assert all(r.requested_duration_s <= 3600 for r in stored[1:])
+    assert_contiguous(stored, datetime(2025, 6, 11, 14), datetime(2025, 6, 11, 20))
+    assert client.requested[0][1] == first[1].started_at
+
+
+class BrokenTranscriptHttp(FixtureHttp):
+    def __call__(self, url, params):
+        if url.endswith("Resultado.asp"):
+            self.calls.append(url)
+            return b"<html>broken</html>"
+        return super().__call__(url, params)
+
+
+def test_catalog_reports_failed_sessions_and_continues(store):
+    client = CamaraClient(BrokenTranscriptHttp(), delay_s=0, sleep=lambda s: None)
+    result = catalog_sessions(client, store, date(2025, 6, 11), date(2025, 6, 11))
+    assert result.session_ids == []
+    assert result.failed_codes == [575679]
+
+
+def test_download_sessions_continues_after_failure(store, tmp_path):
+    first = add_session(store, 21, datetime(2025, 6, 11, 14), 2)
+    second = add_session(store, 22, datetime(2025, 6, 12, 14), 2)
+
+    class FailFirstSession(FakeAudioClient):
+        def request_audio_url(self, code, start, end, description):
+            if code == 21:
+                raise RuntimeError("server failed")
+            return super().request_audio_url(code, start, end, description)
+
+    failed = download_sessions(FailFirstSession(), store, [store.get_session(first), store.get_session(second)], tmp_path / "audio")
+    assert failed == [21]
+    assert len(store.list_recordings(second)) >= 1

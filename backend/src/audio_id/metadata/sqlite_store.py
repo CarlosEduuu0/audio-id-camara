@@ -190,5 +190,13 @@ class SqliteMetadataStore:
         ).fetchall()
         return [_recording(r) for r in rows]
 
+    def delete_recordings_from(self, session_id: int, block_number: int) -> list[Recording]:
+        removed = [r for r in self.list_recordings(session_id) if r.block_number >= block_number]
+        with self._conn:
+            self._conn.execute(
+                "delete from recordings where session_id = ? and block_number >= ?", (session_id, block_number)
+            )
+        return removed
+
     def close(self) -> None:
         self._conn.close()

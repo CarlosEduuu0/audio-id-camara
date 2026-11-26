@@ -1,12 +1,12 @@
 import logging
-from dataclasses import replace
-from datetime import date, timedelta
+from dataclasses import dataclass, replace
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
 from audio_id.ingestion.scraper import MAX_BLOCK_SPAN, CamaraClient, plan_blocks
 from audio_id.ingestion.transcript_parser import is_plenary_deliberative
-from audio_id.metadata.models import Recording
+from audio_id.metadata.models import Recording, Session
 from audio_id.metadata.store import MetadataStore
 
 logger = logging.getLogger(__name__)
@@ -30,8 +30,15 @@ def _windows(start: date, end: date) -> list[tuple[date, date]]:
     return windows
 
 
-def catalog_sessions(client: CamaraClient, store: MetadataStore, start: date, end: date) -> list[int]:
+@dataclass(frozen=True)
+class CatalogResult:
+    session_ids: list[int]
+    failed_codes: list[int]
+
+
+def catalog_sessions(client: CamaraClient, store: MetadataStore, start: date, end: date) -> CatalogResult:
     ids: list[int] = []
+    failed: list[int] = []
     for window_start, window_end in _windows(start, end):
         for event in client.list_events(window_start, window_end):
             if not is_plenary_deliberative(event):
@@ -40,12 +47,35 @@ def catalog_sessions(client: CamaraClient, store: MetadataStore, start: date, en
             if existing is not None and store.list_transcript(existing.id):
                 ids.append(existing.id)
                 continue
-            parsed = client.fetch_transcript(event.camara_code)
+            try:
+                parsed = client.fetch_transcript(event.camara_code)
+            except Exception:
+                logger.exception("failed to catalog session %s", event.camara_code)
+                failed.append(event.camara_code)
+                continue
             session_id = store.upsert_session(parsed.session)
             store.replace_transcript(session_id, parsed.items)
             logger.info("cataloged session %s with %d transcript items", event.camara_code, len(parsed.items))
             ids.append(session_id)
-    return ids
+    return CatalogResult(session_ids=ids, failed_codes=failed)
+
+
+def download_sessions(
+    client: AudioClient,
+    store: MetadataStore,
+    sessions: list[Session],
+    audio_dir: Path,
+    max_span: timedelta = MAX_BLOCK_SPAN,
+) -> list[int]:
+    failed: list[int] = []
+    for session in sessions:
+        try:
+            recordings = download_session_audio(client, store, session.id, audio_dir, max_span)
+            logger.info("session %s: %d blocks", session.camara_code, len(recordings))
+        except Exception:
+            logger.exception("failed to download session %s", session.camara_code)
+            failed.append(session.camara_code)
+    return failed
 
 
 def assign_splits(store: MetadataStore, n_base: int, n_holdout: int) -> None:
@@ -60,6 +90,23 @@ def assign_splits(store: MetadataStore, n_base: int, n_holdout: int) -> None:
         store.set_split(session.id, split)
 
 
+def _end_of(recording: Recording) -> datetime:
+    return recording.started_at + timedelta(seconds=recording.requested_duration_s)
+
+
+def _valid_prefix(recordings: list[Recording], start: datetime) -> list[Recording]:
+    prefix: list[Recording] = []
+    expected_start = start
+    for recording in sorted(recordings, key=lambda r: r.block_number):
+        if recording.block_number != len(prefix) + 1 or recording.started_at != expected_start:
+            break
+        if not recording.audio_path or not Path(recording.audio_path).exists():
+            break
+        prefix.append(recording)
+        expected_start = _end_of(recording)
+    return prefix
+
+
 def download_session_audio(
     client: AudioClient,
     store: MetadataStore,
@@ -67,18 +114,23 @@ def download_session_audio(
     audio_dir: Path,
     max_span: timedelta = MAX_BLOCK_SPAN,
 ) -> list[Recording]:
-    existing = store.list_recordings(session_id)
-    if existing and all(r.audio_path and Path(r.audio_path).exists() for r in existing):
-        return existing
     session = store.get_session(session_id)
-    times =[session.started_at + timedelta(seconds=item.offset_s) for item in store.list_transcript(session_id)]
-    recordings: list[Recording] = []
-    for number, (begin, end) in enumerate(plan_blocks(times, max_span), start=1):
+    times = sorted(session.started_at + timedelta(seconds=item.offset_s) for item in store.list_transcript(session_id))
+    if len(times) < 2:
+        return []
+    recordings = _valid_prefix(store.list_recordings(session_id), times[0])
+    covered_until = _end_of(recordings[-1]) if recordings else times[0]
+    if covered_until >= times[-1]:
+        return recordings
+    for stale in store.delete_recordings_from(session_id, len(recordings) + 1):
+        if stale.audio_path:
+            Path(stale.audio_path).unlink(missing_ok=True)
+    remaining = [covered_until] + [t for t in times if t > covered_until]
+    for number, (begin, end) in enumerate(plan_blocks(remaining, max_span), start=len(recordings) + 1):
         dest = Path(audio_dir) / str(session.camara_code) / f"block_{number}.mp3"
-        if not dest.exists():
-            url = client.request_audio_url(session.camara_code, begin, end, session.event_type)
-            client.download(url, dest)
-            logger.info("downloaded %s", dest)
+        url = client.request_audio_url(session.camara_code, begin, end, session.event_type)
+        client.download(url, dest)
+        logger.info("downloaded %s", dest)
         recording = Recording(
             session_id=session_id,
             block_number=number,

@@ -68,3 +68,14 @@ def test_recording_roundtrip(store):
     assert recordings[0].id == recording_id
     assert recordings[0].decoded_duration_s == 598.5
     assert recordings[0].audio_path is None
+
+
+def test_delete_recordings_from_block(store):
+    session_id = store.upsert_session(make_session())
+    for n in (1, 2, 3):
+        store.add_recording(
+            Recording(session_id=session_id, block_number=n, started_at=datetime(2025, 6, 11, 14 + n), requested_duration_s=3600.0)
+        )
+    removed = store.delete_recordings_from(session_id, 2)
+    assert [r.block_number for r in removed] == [2, 3]
+    assert [r.block_number for r in store.list_recordings(session_id)] == [1]

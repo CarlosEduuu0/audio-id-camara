@@ -31,9 +31,14 @@ def requests_http_get(timeout_s: float = 300) -> HttpGet:
     def get(url: str, params: dict[str, str] | None) -> bytes:
         try:
             response = session.get(url, params=params, timeout=timeout_s)
-        except (requests.Timeout, requests.ConnectionError) as error:
+        except (
+            requests.Timeout,
+            requests.ConnectionError,
+            requests.exceptions.ChunkedEncodingError,
+            requests.exceptions.ContentDecodingError,
+        ) as error:
             raise TransientHttpError(str(error)) from error
-        if response.status_code >= 500:
+        if response.status_code >= 500 or response.status_code == 429:
             raise TransientHttpError(f"{response.status_code} for {response.url}")
         response.raise_for_status()
         return response.content

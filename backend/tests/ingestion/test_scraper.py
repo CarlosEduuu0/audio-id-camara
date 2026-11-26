@@ -2,6 +2,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+import requests
 
 from audio_id.ingestion.scraper import (
     TransientHttpError,
@@ -157,3 +158,29 @@ def test_client_gives_up_after_retries():
     client = CamaraClient(FlakyHttp(failures=5), delay_s=0, sleep=lambda s: None, retries=2)
     with pytest.raises(TransientHttpError):
         client.request_audio_url(1, datetime(2025, 1, 1, 10), datetime(2025, 1, 1, 11), "x")
+
+
+class FakeResponse:
+    def __init__(self, status_code: int, content: bytes = b""):
+        self.status_code = status_code
+        self.content = content
+        self.url = "https://example.invalid"
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(str(self.status_code))
+
+
+def test_mid_transfer_reset_is_transient(monkeypatch):
+    def broken_get(self, url, params=None, timeout=None):
+        raise requests.exceptions.ChunkedEncodingError("connection reset")
+
+    monkeypatch.setattr(requests.Session, "get", broken_get)
+    with pytest.raises(TransientHttpError):
+        requests_http_get()("https://example.invalid", None)
+
+
+def test_rate_limit_is_transient(monkeypatch):
+    monkeypatch.setattr(requests.Session, "get", lambda self, url, params=None, timeout=None: FakeResponse(429))
+    with pytest.raises(TransientHttpError):
+        requests_http_get()("https://example.invalid", None)

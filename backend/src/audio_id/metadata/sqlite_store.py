@@ -83,7 +83,7 @@ class SqliteMetadataStore:
     def __init__(self, path: Path):
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(path)
+        self._conn = sqlite3.connect(path, check_same_thread=False)
         self._conn.executescript(SCHEMA)
 
     def upsert_session(self, s: Session) -> int:

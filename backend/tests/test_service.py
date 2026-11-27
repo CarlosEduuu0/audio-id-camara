@@ -72,7 +72,7 @@ def test_unrelated_audio_is_not_found(setup):
 
 def test_silence_and_short_audio(setup):
     store, index = setup
-    assert verify(np.zeros(5 * cfg.sample_rate, dtype=np.float32), index, store).reason == "no_alignment"
+    assert verify(np.zeros(5 * cfg.sample_rate, dtype=np.float32), index, store).reason == "insufficient_audio"
     assert verify(np.zeros(cfg.sample_rate, dtype=np.float32), index, store).reason == "insufficient_audio"
 
 

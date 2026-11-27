@@ -8,6 +8,7 @@ from audio_id.matching.segmentation import ACTIVITY_BIN_S, MatchingConfig, Segme
 from audio_id.metadata.store import MetadataStore
 
 SOURCE_NOTICE = "Fonte: Câmara dos Deputados"
+MIN_AUDIBLE_S = 1.0
 EDGE_TOLERANCE_S = 1.0
 AUDIBLE_EDGE_TOLERANCE_S = 0.5
 DURATION_TOLERANCE_S = 1.0
@@ -124,6 +125,8 @@ def decide(
     active_bins: np.ndarray | None = None,
 ) -> Verdict:
     if query_duration_s < cfg.min_query_s:
+        return Verdict(kind="not_found", reason="insufficient_audio", query_duration_s=query_duration_s)
+    if active_bins is not None and len(active_bins) * ACTIVITY_BIN_S < MIN_AUDIBLE_S:
         return Verdict(kind="not_found", reason="insufficient_audio", query_duration_s=query_duration_s)
     if not segments:
         return Verdict(kind="not_found", reason="no_alignment", query_duration_s=query_duration_s)

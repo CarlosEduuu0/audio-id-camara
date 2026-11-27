@@ -13,7 +13,7 @@ Gerados em 26/11/2026 a partir de 8 sessões deliberativas do Plenário (base) e
 | `fits.csv` | Parâmetros e R² dos ajustes por mínimos quadrados desenhados nas figuras | `backend/experiments/plots.py` |
 | `fig_confusion_clean.png`, `fig_confusion_degraded.png` | Matrizes de confusão no teste (limpo e Opus 16 kbit/s) | `plots.py` |
 | `fig_build_time.png`, `fig_query_time.png`, `fig_memory.png`, `fig_candidates.png`, `fig_spurious_votes.png` | Curvas em função do número de hashes N (a de votos por acaso usa só consultas de teste fora da base) | `plots.py` |
-| `fig_fft.png` | Tempo × n em escala log-log (ajustes para n ≥ 256) | `plots.py` |
+| `fig_fft.png` | Tempo × n em escala log-log, com curvas de referência n² e n log n para n ≥ 256; `fits.csv` traz os ajustes e a inclinação log-log | `plots.py` |
 | `fig_extraction.png` | Tempo de extração × número de janelas | `plots.py` |
 
 Consultas, fingerprints e metadados ficam em `data/` (não versionado) e são recriados pelos comandos do README principal.

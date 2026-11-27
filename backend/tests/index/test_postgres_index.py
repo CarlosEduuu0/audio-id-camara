@@ -102,3 +102,25 @@ def test_lost_connection_raises_unavailable(index, conn):
         index.lookup(np.array([1], dtype=np.uint32))
     with pytest.raises(IndexUnavailableError):
         index.session_ids()
+
+
+def test_reconnects_after_connection_loss(conn):
+    from audio_id.index.postgres import PostgresIndex, ReconnectingConnection, create_schema
+    from audio_id.metadata.postgres_store import PostgresMetadataStore
+
+    create_schema(conn)
+    source = ReconnectingConnection(os.environ["TEST_DATABASE_URL"])
+    index = PostgresIndex(source)
+    store = PostgresMetadataStore(source)
+    index.add(1, fingerprints([10], [1]))
+    source.get().close()
+    assert match_list(index.lookup(np.array([10], dtype=np.uint32))) == [(0, 1, 1)]
+    source.get().close()
+    assert store.get_session(1) is None
+
+
+def test_missing_url_fails_fast():
+    from audio_id.index.postgres import ReconnectingConnection
+
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        ReconnectingConnection("")

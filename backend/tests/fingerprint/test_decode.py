@@ -60,3 +60,9 @@ def test_decode_bytes_handles_m4a(tmp_path):
     path = make_audio(tmp_path / "voice.m4a", "-c:a", "aac", "-b:a", "64k", "-ar", "44100")
     signal = decode_bytes(path.read_bytes(), 8000)
     assert abs(len(signal) / 8000 - 3.0) <= 0.1
+
+
+def test_decode_stops_at_max_duration(tmp_path):
+    path = make_audio(tmp_path / "tone.wav", "-ar", "16000", "-ac", "1")
+    samples = decode_bytes(path.read_bytes(), 8000, max_duration_s=1.0)
+    assert abs(len(samples) - 8000) <= 80

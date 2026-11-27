@@ -8,6 +8,9 @@ from audio_id.fingerprint.pipeline import Fingerprints
 from audio_id.index.base import IndexUnavailableError, Matches, empty_matches
 from audio_id.metadata.postgres_store import PostgresMetadataStore
 from audio_id.metadata.store import MetadataStore
+from audio_id.pg_connection import ConnectionSource, ReconnectingConnection, resolve
+
+__all__ = ["PostgresIndex", "ReconnectingConnection", "create_schema", "drop_schema", "load_sessions"]
 
 COPY_HEADER = b"PGCOPY\n\xff\r\n\x00" + b"\x00\x00\x00\x00" + b"\x00\x00\x00\x00"
 COPY_TRAILER = b"\xff\xff"
@@ -59,9 +62,13 @@ def copy_rows(session_id: int, fp: Fingerprints) -> bytes:
 
 
 class PostgresIndex:
-    def __init__(self, conn: psycopg.Connection):
-        self._conn = conn
+    def __init__(self, conn: ConnectionSource):
+        self._source = conn
         self.last_candidates_examined = 0
+
+    @property
+    def _conn(self) -> psycopg.Connection:
+        return resolve(self._source)
 
     def add(self, session_id: int, fp: Fingerprints) -> None:
         try:

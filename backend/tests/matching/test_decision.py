@@ -130,3 +130,17 @@ def test_quiet_unmatched_edge_is_reported_as_cut(setup):
     mostly_quiet = decide([segment(session_id, 100.0, 4.0, 6.0)], 10.0, CFG, HOP_S, store, active)
     assert mostly_quiet.kind == "edited"
     assert mostly_quiet.cut_points_s[0] == pytest.approx(4.0, abs=0.02)
+
+
+def test_mostly_silent_query_is_insufficient(setup):
+    store, session_id = setup
+    active = np.arange(5, dtype=np.int64)
+    verdict = decide([segment(session_id, 700, 0.0, 1.0)], 10.0, CFG, HOP_S, store, active)
+    assert (verdict.kind, verdict.reason) == ("not_found", "insufficient_audio")
+
+
+def test_sparse_but_audible_query_is_decided(setup):
+    store, session_id = setup
+    active = np.arange(0, 50, 3, dtype=np.int64)
+    verdict = decide([segment(session_id, 700, 0.0, 5.0)], 5.0, CFG, HOP_S, store, active)
+    assert verdict.kind == "contained"

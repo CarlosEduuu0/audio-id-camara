@@ -123,7 +123,7 @@ def test_missing_file_returns_422(tmp_path, source):
 
 def test_silence_upload(tmp_path, source):
     body = post(make_client(tmp_path, source), wav_bytes(np.zeros(5 * cfg.sample_rate, dtype=np.float32))).json()
-    assert (body["kind"], body["reason"]) == ("not_found", "no_alignment")
+    assert (body["kind"], body["reason"]) == ("not_found", "insufficient_audio")
 
 
 def test_accepts_compressed_upload(tmp_path, source):

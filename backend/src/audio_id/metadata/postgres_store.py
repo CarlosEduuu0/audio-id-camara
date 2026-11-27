@@ -1,6 +1,7 @@
 import psycopg
 
 from audio_id.metadata.models import Recording, Session, TranscriptItem
+from audio_id.pg_connection import ConnectionSource, resolve
 
 SESSION_COLUMNS = "id, camara_code, event_type, location, started_at, duration_s, transcript_url, split"
 ITEM_COLUMNS = "session_id, item_number, offset_s, speaker, qualification, annotation, phase"
@@ -45,8 +46,12 @@ def _recording(row: tuple) -> Recording:
 
 
 class PostgresMetadataStore:
-    def __init__(self, conn: psycopg.Connection):
-        self._conn = conn
+    def __init__(self, conn: ConnectionSource):
+        self._source = conn
+
+    @property
+    def _conn(self) -> psycopg.Connection:
+        return resolve(self._source)
 
     def upsert_session(self, s: Session) -> int:
         with self._conn.transaction():

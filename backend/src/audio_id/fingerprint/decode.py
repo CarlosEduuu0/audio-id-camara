@@ -10,7 +10,8 @@ class AudioDecodeError(Exception):
     pass
 
 
-def decode_file(path: Path, sample_rate: int) -> np.ndarray:
+def decode_file(path: Path, sample_rate: int, max_duration_s: float | None = None) -> np.ndarray:
+    limit = [] if max_duration_s is None else ["-t", f"{max_duration_s:g}"]
     command = [
         imageio_ffmpeg.get_ffmpeg_exe(),
         "-hide_banner",
@@ -19,6 +20,7 @@ def decode_file(path: Path, sample_rate: int) -> np.ndarray:
         "-nostdin",
         "-i",
         str(path),
+        *limit,
         "-vn",
         "-ac",
         "1",
@@ -36,8 +38,8 @@ def decode_file(path: Path, sample_rate: int) -> np.ndarray:
     return np.clip(samples, -1.0, 1.0).astype(np.float32)
 
 
-def decode_bytes(data: bytes, sample_rate: int) -> np.ndarray:
+def decode_bytes(data: bytes, sample_rate: int, max_duration_s: float | None = None) -> np.ndarray:
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "upload.bin"
         path.write_bytes(data)
-        return decode_file(path, sample_rate)
+        return decode_file(path, sample_rate, max_duration_s)

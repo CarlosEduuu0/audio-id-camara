@@ -71,6 +71,22 @@ describe("buildTimeline", () => {
     expect(timeline.blocks.map((b) => b.kind)).toEqual(["segment", "unmatched", "segment"]);
   });
 
+  it("never draws unmatched audio for a contained verdict", () => {
+    const timeline = buildTimeline(verdict("contained", [segment(0.8, 10)], [], 10));
+    expect(timeline.blocks).toEqual([{ kind: "segment", segmentIndex: 0, letter: "A", startS: 0, endS: 10 }]);
+  });
+
+  it("draws an unmatched edge only when a cut marks it", () => {
+    const silentEdge = buildTimeline(verdict("edited", [segment(0.8, 5), segment(5, 10)], [5], 10));
+    expect(silentEdge.blocks.map((b) => b.kind)).toEqual(["segment", "segment"]);
+    expect(silentEdge.blocks[0].startS).toBe(0);
+    const cutEdge = buildTimeline(verdict("edited", [segment(3, 10)], [3], 10));
+    expect(cutEdge.blocks.map((b) => [b.kind, b.startS, b.endS])).toEqual([
+      ["unmatched", 0, 3],
+      ["segment", 3, 10],
+    ]);
+  });
+
   it("ignores gaps shorter than the minimum", () => {
     const timeline = buildTimeline(verdict("contained", [segment(0.2, 9.9)], [], 10));
     expect(timeline.blocks).toEqual([{ kind: "segment", segmentIndex: 0, letter: "A", startS: 0, endS: 10 }]);

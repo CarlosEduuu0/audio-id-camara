@@ -2,6 +2,7 @@ import type { Segment, Session, Verdict } from "./types";
 
 export const MIN_GAP_S = 0.5;
 export const MAX_JOIN_GAP_S = 2;
+export const EDGE_CUT_TOLERANCE_S = 1;
 
 export type TimelineBlock =
   | { kind: "segment"; segmentIndex: number; letter: string; startS: number; endS: number }
@@ -31,6 +32,8 @@ export function orderedSegments(verdict: Verdict): { segment: Segment; index: nu
 export function buildTimeline(verdict: Verdict, minGapS: number = MIN_GAP_S): Timeline {
   const durationS = verdict.query_duration_s;
   const blocks: TimelineBlock[] = [];
+  const edgeIsCut = (atS: number) =>
+    verdict.kind !== "contained" && verdict.cut_points_s.some((c) => Math.abs(c - atS) <= EDGE_CUT_TOLERANCE_S);
   let cursor = 0;
   orderedSegments(verdict).forEach(({ segment, index }, rank) => {
     const start = Math.max(segment.query_start_s, cursor);
@@ -45,7 +48,7 @@ export function buildTimeline(verdict: Verdict, minGapS: number = MIN_GAP_S): Ti
       const split = inside ?? (cursor + start) / 2;
       previous.endS = split;
       blockStart = split;
-    } else if (start - cursor >= minGapS) {
+    } else if (start - cursor >= minGapS && (previous || edgeIsCut(start))) {
       blocks.push({ kind: "unmatched", startS: cursor, endS: start });
       blockStart = start;
     }
@@ -54,7 +57,7 @@ export function buildTimeline(verdict: Verdict, minGapS: number = MIN_GAP_S): Ti
   });
   if (blocks.length === 0) {
     blocks.push({ kind: "unmatched", startS: 0, endS: durationS });
-  } else if (durationS - cursor >= minGapS) {
+  } else if (durationS - cursor >= minGapS && edgeIsCut(cursor)) {
     blocks.push({ kind: "unmatched", startS: cursor, endS: durationS });
   } else {
     blocks[blocks.length - 1].endS = durationS;

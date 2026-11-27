@@ -48,3 +48,12 @@ def test_index_command_arguments():
 def test_serve_command_arguments():
     args = build_parser().parse_args(["serve", "--port", "8001"])
     assert (args.port, args.host, args.env_file) == (8001, "127.0.0.1", ".env")
+
+
+def test_load_postgres_command_arguments():
+    args = build_parser().parse_args(["load-postgres", "--sessions", "575866", "575804"])
+    assert args.sessions == [575866, 575804]
+    assert args.database_url is None
+    assert args.env_file == ".env"
+    assert args.fp_dir == "data/fingerprints"
+    assert args.db == "data/metadata.sqlite"

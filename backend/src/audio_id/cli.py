@@ -94,6 +94,28 @@ def _run_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_load_postgres(args: argparse.Namespace) -> int:
+    import os
+
+    import psycopg
+
+    from audio_id.api.settings import load_env_file
+    from audio_id.index.postgres import fingerprints_size, load_sessions
+
+    load_env_file(Path(args.env_file))
+    url = args.database_url or os.environ.get("DATABASE_URL")
+    if not url:
+        print("missing database url: pass --database-url or set DATABASE_URL", file=sys.stderr)
+        return 2
+    source = SqliteMetadataStore(Path(args.db))
+    with psycopg.connect(url, autocommit=True) as conn:
+        loaded = load_sessions(conn, source, Path(args.fp_dir), args.sessions)
+        size = fingerprints_size(conn)
+    source.close()
+    print(f"loaded sessions {loaded}; fingerprints table size {size}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="audio-id")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -133,6 +155,14 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--env-file", default=".env")
     serve.set_defaults(handler=_run_serve)
+
+    load = subparsers.add_parser("load-postgres", help="copy sessions and fingerprints into Postgres")
+    load.add_argument("--sessions", type=int, nargs="+", required=True)
+    load.add_argument("--database-url", default=None)
+    load.add_argument("--env-file", default=".env")
+    load.add_argument("--fp-dir", default=DEFAULT_FP_DIR)
+    load.add_argument("--db", default=DEFAULT_DB)
+    load.set_defaults(handler=_run_load_postgres)
 
     return parser
 

@@ -83,6 +83,17 @@ def _run_index(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _run_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from audio_id.api.app import create_app
+    from audio_id.api.settings import Settings, load_env_file
+
+    load_env_file(Path(args.env_file))
+    uvicorn.run(create_app(Settings.from_env()), host=args.host, port=args.port)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="audio-id")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -116,6 +127,12 @@ def build_parser() -> argparse.ArgumentParser:
     index.add_argument("--fp-dir", default=DEFAULT_FP_DIR)
     index.add_argument("--db", default=DEFAULT_DB)
     index.set_defaults(handler=_run_index)
+
+    serve = subparsers.add_parser("serve", help="run the verification API")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--env-file", default=".env")
+    serve.set_defaults(handler=_run_serve)
 
     return parser
 

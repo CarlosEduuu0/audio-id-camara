@@ -27,3 +27,7 @@ class FingerprintIndex(Protocol):
     def size(self) -> int: ...
 
     def session_ids(self) -> list[int]: ...
+
+
+class IndexUnavailableError(Exception):
+    pass

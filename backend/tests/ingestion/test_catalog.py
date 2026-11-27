@@ -204,3 +204,34 @@ def test_download_sessions_continues_after_failure(store, tmp_path):
     failed = download_sessions(FailFirstSession(), store, [store.get_session(first), store.get_session(second)], tmp_path / "audio")
     assert failed == [21]
     assert len(store.list_recordings(second)) >= 1
+
+
+def test_download_blocks_overlap_except_the_last(store, tmp_path):
+    session_id = add_session(store, 30, datetime(2025, 6, 11, 14), 3)
+    client = FakeAudioClient()
+    recordings = download_session_audio(
+        client, store, session_id, tmp_path / "audio", max_span=timedelta(hours=1), overlap=timedelta(seconds=30)
+    )
+    assert [r.started_at for r in recordings] == [datetime(2025, 6, 11, h) for h in (14, 15, 16)]
+    assert [r.requested_duration_s for r in recordings] == [3630.0, 3630.0, 3600.0]
+    assert [end for _, _, end in client.requested] == [
+        datetime(2025, 6, 11, 15, 0, 30),
+        datetime(2025, 6, 11, 16, 0, 30),
+        datetime(2025, 6, 11, 17),
+    ]
+
+
+def test_download_resumes_overlapping_blocks(store, tmp_path):
+    session_id = add_session(store, 31, datetime(2025, 6, 11, 14), 3)
+    span, overlap = timedelta(hours=1), timedelta(seconds=30)
+    with pytest.raises(RuntimeError):
+        download_session_audio(
+            FailingAudioClient(fail_on_call=2), store, session_id, tmp_path / "audio", max_span=span, overlap=overlap
+        )
+    client = FakeAudioClient()
+    recordings = download_session_audio(client, store, session_id, tmp_path / "audio", max_span=span, overlap=overlap)
+    assert [start for _, start, _ in client.requested] == [datetime(2025, 6, 11, 15), datetime(2025, 6, 11, 16)]
+    assert [r.block_number for r in recordings] == [1, 2, 3]
+    again = FakeAudioClient()
+    download_session_audio(again, store, session_id, tmp_path / "audio", max_span=span, overlap=overlap)
+    assert again.requested == []

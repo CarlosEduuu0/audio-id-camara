@@ -66,11 +66,12 @@ def download_sessions(
     sessions: list[Session],
     audio_dir: Path,
     max_span: timedelta = MAX_BLOCK_SPAN,
+    overlap: timedelta = timedelta(0),
 ) -> list[int]:
     failed: list[int] = []
     for session in sessions:
         try:
-            recordings = download_session_audio(client, store, session.id, audio_dir, max_span)
+            recordings = download_session_audio(client, store, session.id, audio_dir, max_span, overlap=overlap)
             logger.info("session %s: %d blocks", session.camara_code, len(recordings))
         except Exception:
             logger.exception("failed to download session %s", session.camara_code)
@@ -100,7 +101,9 @@ def _is_available(recording: Recording, keep_processed: bool) -> bool:
     return keep_processed and recording.decoded_duration_s is not None
 
 
-def _valid_prefix(recordings: list[Recording], start: datetime, keep_processed: bool) -> list[Recording]:
+def _valid_prefix(
+    recordings: list[Recording], start: datetime, keep_processed: bool, overlap: timedelta
+) -> list[Recording]:
     prefix: list[Recording] = []
     expected_start = start
     for recording in sorted(recordings, key=lambda r: r.block_number):
@@ -109,7 +112,7 @@ def _valid_prefix(recordings: list[Recording], start: datetime, keep_processed: 
         if not _is_available(recording, keep_processed):
             break
         prefix.append(recording)
-        expected_start = _end_of(recording)
+        expected_start = _end_of(recording) - overlap
     return prefix
 
 
@@ -120,20 +123,22 @@ def download_session_audio(
     audio_dir: Path,
     max_span: timedelta = MAX_BLOCK_SPAN,
     keep_processed: bool = True,
+    overlap: timedelta = timedelta(0),
 ) -> list[Recording]:
     session = store.get_session(session_id)
     times = sorted(session.started_at + timedelta(seconds=item.offset_s) for item in store.list_transcript(session_id))
     if len(times) < 2:
         return []
-    recordings = _valid_prefix(store.list_recordings(session_id), times[0], keep_processed)
-    covered_until = _end_of(recordings[-1]) if recordings else times[0]
-    if covered_until >= times[-1]:
+    recordings = _valid_prefix(store.list_recordings(session_id), times[0], keep_processed, overlap)
+    if recordings and _end_of(recordings[-1]) >= times[-1]:
         return recordings
+    covered_until = _end_of(recordings[-1]) - overlap if recordings else times[0]
     for stale in store.delete_recordings_from(session_id, len(recordings) + 1):
         if stale.audio_path:
             Path(stale.audio_path).unlink(missing_ok=True)
     remaining = [covered_until] + [t for t in times if t > covered_until]
-    for number, (begin, end) in enumerate(plan_blocks(remaining, max_span), start=len(recordings) + 1):
+    for number, (begin, boundary) in enumerate(plan_blocks(remaining, max_span), start=len(recordings) + 1):
+        end = min(boundary + overlap, times[-1])
         dest = Path(audio_dir) / str(session.camara_code) / f"block_{number}.mp3"
         url = client.request_audio_url(session.camara_code, begin, end, session.event_type)
         client.download(url, dest)
@@ -147,4 +152,6 @@ def download_session_audio(
         )
         recording_id = store.add_recording(recording)
         recordings.append(replace(recording, id=recording_id))
+        if end >= times[-1]:
+            break
     return recordings

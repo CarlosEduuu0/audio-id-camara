@@ -6,13 +6,13 @@ from pathlib import Path
 
 from audio_id.fingerprint.config import DEFAULT_CONFIG
 from audio_id.ingestion.catalog import assign_splits, catalog_sessions, download_sessions
-from audio_id.ingestion.pipeline import ingest_session
+from audio_id.ingestion.pipeline import DEFAULT_BLOCK_OVERLAP, DEFAULT_BLOCK_SPAN, ingest_session
 from audio_id.ingestion.scraper import REQUEST_DELAY_S, CamaraClient, requests_http_get
 from audio_id.metadata.sqlite_store import SqliteMetadataStore
 
 DEFAULT_DB = "data/metadata.sqlite"
 DEFAULT_AUDIO_DIR = "data/audio"
-DEFAULT_BLOCK_MINUTES = 60
+DEFAULT_BLOCK_MINUTES = int(DEFAULT_BLOCK_SPAN.total_seconds() // 60)
 DEFAULT_FP_DIR = "data/fingerprints"
 
 
@@ -44,7 +44,12 @@ def _run_download(args: argparse.Namespace) -> int:
     if args.max_sessions:
         sessions = sessions[: args.max_sessions]
     failed = download_sessions(
-        _client(), store, sessions, Path(args.audio_dir), timedelta(minutes=args.max_block_minutes)
+        _client(),
+        store,
+        sessions,
+        Path(args.audio_dir),
+        timedelta(minutes=args.max_block_minutes),
+        DEFAULT_BLOCK_OVERLAP,
     )
     store.close()
     print(f"downloaded {len(sessions) - len(failed)} sessions, failed {failed}")

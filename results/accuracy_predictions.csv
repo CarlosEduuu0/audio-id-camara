@@ -1,0 +1,113 @@
+query_id,kind,degradation,duration_s,expected,predicted,reason,coverage,segments,top_votes,true_cuts,predicted_cuts,provenance_error_s
+contained-000,contained,clean,4.99,contained,contained,,1.0,1,298,,,0.08
+contained-000-opus16k,contained,opus16k,4.99,contained,contained,,0.969,1,196,,,0.08
+contained-001,contained,clean,4.99,contained,contained,,0.964,1,450,,,0.104
+contained-001-opus16k,contained,opus16k,4.99,contained,contained,,1.0,1,272,,,0.104
+contained-002,contained,clean,4.99,contained,contained,,0.964,1,1224,,,0.0
+contained-002-opus16k,contained,opus16k,4.99,contained,contained,,0.926,1,531,,,0.0
+contained-003,contained,clean,4.99,contained,contained,,1.0,1,556,,,0.104
+contained-003-opus16k,contained,opus16k,4.99,contained,contained,,1.0,1,221,,,0.104
+contained-004,contained,clean,4.99,contained,contained,,1.0,1,547,,,1.008
+contained-004-opus16k,contained,opus16k,4.99,contained,contained,,1.0,1,295,,,1.088
+contained-005,contained,clean,4.99,contained,contained,,1.0,1,550,,,0.096
+contained-005-opus16k,contained,opus16k,4.99,contained,contained,,1.0,1,223,,,0.096
+contained-008,contained,clean,4.99,contained,contained,,0.964,1,308,,,0.008
+contained-008-opus16k,contained,opus16k,4.99,contained,contained,,0.966,1,215,,,0.008
+contained-009,contained,clean,4.95,contained,contained,,1.0,1,1077,,,1.16
+contained-009-opus16k,contained,opus16k,4.95,contained,contained,,0.962,1,521,,,1.16
+contained-011,contained,clean,9.96,contained,contained,,1.0,1,907,,,0.008
+contained-011-opus16k,contained,opus16k,9.96,contained,contained,,1.0,1,304,,,0.008
+contained-012,contained,clean,9.99,contained,contained,,0.923,1,666,,,0.008
+contained-012-opus16k,contained,opus16k,9.99,contained,contained,,0.904,1,384,,,0.008
+contained-015,contained,clean,9.99,contained,contained,,0.952,1,62,,,0.056
+contained-015-opus16k,contained,opus16k,9.99,contained,contained,,1.0,1,45,,,0.056
+contained-016,contained,clean,9.96,contained,contained,,0.982,1,809,,,1.104
+contained-016-opus16k,contained,opus16k,9.96,contained,contained,,0.981,1,397,,,1.104
+contained-017,contained,clean,9.99,contained,contained,,0.968,1,1974,,,0.008
+contained-017-opus16k,contained,opus16k,9.99,contained,contained,,0.983,1,710,,,0.008
+contained-019,contained,clean,9.99,contained,contained,,0.985,1,702,,,0.016
+contained-019-opus16k,contained,opus16k,9.99,contained,contained,,0.969,1,358,,,0.016
+contained-020,contained,clean,19.96,contained,contained,,0.969,1,542,,,0.008
+contained-020-opus16k,contained,opus16k,19.96,contained,contained,,0.968,1,320,,,0.008
+contained-022,contained,clean,19.96,contained,contained,,0.99,1,1218,,,0.0
+contained-022-opus16k,contained,opus16k,19.96,contained,contained,,0.99,1,644,,,0.0
+contained-023,contained,clean,20.0,contained,contained,,0.983,1,3088,,,0.008
+contained-023-opus16k,contained,opus16k,20.0,contained,contained,,0.982,1,1765,,,0.088
+contained-025,contained,clean,20.0,contained,contained,,1.0,1,1624,,,0.024
+contained-025-opus16k,contained,opus16k,20.0,contained,contained,,0.99,1,1141,,,0.024
+contained-026,contained,clean,19.96,contained,contained,,0.992,1,1817,,,0.04
+contained-026-opus16k,contained,opus16k,19.96,contained,contained,,0.992,1,1079,,,0.04
+contained-027,contained,clean,20.0,contained,contained,,0.992,1,2053,,,0.064
+contained-027-opus16k,contained,opus16k,20.0,contained,contained,,0.992,1,1192,,,0.064
+contained-029,contained,clean,20.0,contained,contained,,0.992,1,1440,,,0.04
+contained-029-opus16k,contained,opus16k,20.0,contained,contained,,0.984,1,817,,,0.04
+edited_splice-001,edited_splice,clean,20.94,edited,edited,,0.98,3,1697,7.975 14.979,7.936 14.992,
+edited_splice-001-opus16k,edited_splice,opus16k,20.94,edited,edited,,0.981,3,469,7.975 14.979,7.936 14.992,
+edited_splice-002,edited_splice,clean,13.95,edited,edited,,0.948,3,594,5.995 9.975,5.96 9.904,
+edited_splice-002-opus16k,edited_splice,opus16k,13.95,edited,edited,,0.923,3,286,5.995 9.975,5.952 9.904,
+edited_splice-003,edited_splice,clean,14.93,edited,edited,,0.976,3,666,3.979 10.947,4.12 10.832,
+edited_splice-003-opus16k,edited_splice,opus16k,14.93,edited,edited,,0.91,3,362,3.979 10.947,4.032 10.784,
+edited_splice-004,edited_splice,clean,11.96,edited,edited,,0.924,2,799,3.979,4.264,
+edited_splice-004-opus16k,edited_splice,opus16k,11.96,edited,edited,,0.902,2,314,3.979,4.088,
+edited_splice-006,edited_splice,clean,19.93,edited,edited,,0.959,3,966,5.959 11.955,5.896 11.96,
+edited_splice-006-opus16k,edited_splice,opus16k,19.93,edited,edited,,0.947,3,331,5.959 11.955,5.888 12.048,
+edited_splice-008,edited_splice,clean,18.92,edited,edited,,0.967,3,502,7.975 14.943,8.072 15.36,
+edited_splice-008-opus16k,edited_splice,opus16k,18.92,edited,edited,,0.955,3,270,7.975 14.943,8.136 15.36,
+edited_splice-009,edited_splice,clean,9.97,edited,edited,,0.938,2,693,4.987,4.6,
+edited_splice-009-opus16k,edited_splice,opus16k,9.97,edited,edited,,0.9,2,298,4.987,4.512,
+edited_splice-010,edited_splice,clean,21.95,edited,edited,,0.99,3,603,7.975 13.971,7.176 13.872,
+edited_splice-010-opus16k,edited_splice,opus16k,21.95,edited,edited,,0.951,3,344,7.975 13.971,7.176 13.592,
+edited_splice-011,edited_splice,clean,18.96,edited,edited,,0.968,3,474,5.995 11.955,6.008 11.888,
+edited_splice-011-opus16k,edited_splice,opus16k,18.96,edited,edited,,0.86,2,220,5.995 11.955,6.008,
+edited_splice-013,edited_splice,clean,12.96,edited,edited,,0.891,2,1044,5.995,5.824,
+edited_splice-013-opus16k,edited_splice,opus16k,12.96,edited,edited,,0.932,2,467,5.995,5.824,
+edited_splice-014,edited_splice,clean,7.96,edited,edited,,0.891,2,313,3.979,3.848,
+edited_splice-014-opus16k,edited_splice,opus16k,7.96,edited,edited,,0.898,2,188,3.979,3.848,
+edited_splice-016,edited_splice,clean,15.93,edited,edited,,0.967,3,978,5.995 11.955,5.904 11.72,
+edited_splice-016-opus16k,edited_splice,opus16k,15.93,edited,edited,,0.966,3,421,5.995 11.955,5.904 11.72,
+edited_splice-018,edited_splice,clean,9.97,edited,edited,,0.917,2,893,3.979,3.96,
+edited_splice-018-opus16k,edited_splice,opus16k,9.97,edited,edited,,0.957,2,417,3.979,3.912,
+edited_splice-019,edited_splice,clean,15.93,edited,edited,,0.97,3,532,7.975 11.955,8.232 11.928,
+edited_splice-019-opus16k,edited_splice,opus16k,15.93,edited,edited,,0.968,3,189,7.975 11.955,8.168 11.936,
+edited_removal-001,edited_removal,clean,16.0,edited,edited,,0.979,2,1854,6.0,6.136,
+edited_removal-001-opus16k,edited_removal,opus16k,16.0,edited,edited,,0.957,2,707,6.0,6.136,
+edited_removal-002,edited_removal,clean,13.96,edited,edited,,0.929,2,1315,8.0,7.808,
+edited_removal-002-opus16k,edited_removal,opus16k,13.96,edited,edited,,0.939,2,501,8.0,7.008,
+edited_removal-005,edited_removal,clean,14.0,edited,edited,,0.952,2,409,7.0,6.376,
+edited_removal-005-opus16k,edited_removal,opus16k,14.0,edited,edited,,0.935,2,281,7.0,6.4,
+edited_removal-006,edited_removal,clean,16.96,edited,edited,,0.991,2,924,12.0,11.88,
+edited_removal-006-opus16k,edited_removal,opus16k,16.96,edited,edited,,0.981,2,377,12.0,11.88,
+edited_removal-007,edited_removal,clean,15.0,edited,edited,,0.963,2,561,10.0,9.904,
+edited_removal-007-opus16k,edited_removal,opus16k,15.0,edited,edited,,0.972,2,236,10.0,10.36,
+edited_removal-008,edited_removal,clean,17.0,edited,contained,,0.879,1,277,6.0,,
+edited_removal-008-opus16k,edited_removal,opus16k,17.0,edited,contained,,0.933,1,157,6.0,,
+edited_removal-009,edited_removal,clean,15.96,edited,edited,,0.975,2,1969,11.0,10.4,
+edited_removal-009-opus16k,edited_removal,opus16k,15.96,edited,edited,,0.952,2,629,11.0,10.456,
+not_found-000,not_found,clean,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-000-opus16k,not_found,opus16k,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-002,not_found,clean,19.96,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-002-opus16k,not_found,opus16k,19.96,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-003,not_found,clean,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-003-opus16k,not_found,opus16k,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-004,not_found,clean,9.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-004-opus16k,not_found,opus16k,9.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-005,not_found,clean,19.96,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-005-opus16k,not_found,opus16k,19.96,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-006,not_found,clean,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-006-opus16k,not_found,opus16k,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-011,not_found,clean,19.96,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-011-opus16k,not_found,opus16k,19.96,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-012,not_found,clean,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-012-opus16k,not_found,opus16k,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-014,not_found,clean,19.96,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-014-opus16k,not_found,opus16k,19.96,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-015,not_found,clean,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-015-opus16k,not_found,opus16k,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-016,not_found,clean,9.96,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-016-opus16k,not_found,opus16k,9.96,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-017,not_found,clean,20.0,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-017-opus16k,not_found,opus16k,20.0,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-018,not_found,clean,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-018-opus16k,not_found,opus16k,4.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-019,not_found,clean,9.99,not_found,not_found,no_alignment,0.0,0,0,,,
+not_found-019-opus16k,not_found,opus16k,9.99,not_found,not_found,no_alignment,0.0,0,0,,,

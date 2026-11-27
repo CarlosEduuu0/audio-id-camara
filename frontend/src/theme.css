@@ -1,0 +1,101 @@
+@import "@fontsource/source-sans-3/400.css";
+@import "@fontsource/source-sans-3/600.css";
+@import "@fontsource/source-sans-3/700.css";
+@import "@fontsource/archivo/600.css";
+@import "@fontsource/archivo/700.css";
+@import "@fontsource/archivo/800.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+:root {
+  --color-bg: #f5f3ec;
+  --color-surface: #ffffff;
+  --color-surface-muted: #fafbf8;
+  --color-surface-soft: #f5f6f1;
+  --color-ink: #1f2a1d;
+  --color-ink-soft: #36412f;
+  --color-ink-muted: #4a5546;
+  --color-ink-faint: #6b7564;
+  --color-header: #2f5e3a;
+  --color-header-text: #e3e8da;
+  --color-olive: #5f724e;
+  --color-border: #e1e5d8;
+  --color-border-strong: #c9d1bc;
+  --color-divider: #eef0ea;
+  --color-dropzone-border: #b9c2ac;
+  --color-dropzone-bg: #f9faf6;
+  --color-row-alt: #eff1eb;
+  --color-index-head: #e3ebda;
+
+  --color-contained: #2f5e3a;
+  --color-contained-tint: #e3ebda;
+  --color-edited: #9a4a16;
+  --color-edited-tint: #f8ebe1;
+  --color-not-found: #4b4f49;
+  --color-not-found-tint: #ecede8;
+  --color-error: #9a2a1c;
+
+  --color-segment-a: #2f5e3a;
+  --color-segment-a-tint: #e3ebda;
+  --color-segment-b: #35577a;
+  --color-segment-b-tint: #e1e8f0;
+  --color-segment-c: #6e4a6e;
+  --color-segment-c-tint: #eee4ee;
+  --color-unmatched: #8c9486;
+  --color-unmatched-tint: #f1f2ee;
+  --color-session-track: #e6e9df;
+  --color-session-wave: #aeb7a2;
+
+  --font-body: "Source Sans 3", Verdana, sans-serif;
+  --font-display: "Archivo", "Source Sans 3", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-card: 16px;
+  --radius-inner: 12px;
+  --radius-button: 6px;
+  --radius-chip: 6px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(31, 42, 29, 0.05), 0 10px 28px rgba(31, 42, 29, 0.07);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --content-max: 1160px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+a {
+  color: var(--color-header);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
